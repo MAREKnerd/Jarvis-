@@ -3,37 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>J.A.R.V.I.S. HUD</title>
+<title>J.A.R.V.I.S. MK-VII</title>
 <style>
   :root {
     --cyan: #00f0ff;
     --cyan-dim: rgba(0, 240, 255, 0.25);
     --blue: #0077ff;
     --bg: #030914;
-    --panel: rgba(6, 20, 40, 0.78);
+    --panel: rgba(6, 20, 40, 0.82);
     --warn: #ffaa00;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
     background: radial-gradient(circle at center, #081c38 0%, var(--bg) 75%);
     color: var(--cyan);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, monospace;
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 16px;
-    user-select: none;
-  }
-  .grid-bg {
-    position: fixed; inset: 0; pointer-events: none; z-index: 0;
-    background-image: linear-gradient(rgba(0,240,255,0.04) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(0,240,255,0.04) 1px, transparent 1px);
-    background-size: 28px 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", monospace;
+    height: 100vh; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px; user-select: none;
   }
   header {
-    position: relative; z-index: 2;
     display: flex; justify-content: space-between; align-items: center;
     border-bottom: 1px solid var(--cyan-dim); padding-bottom: 10px;
   }
@@ -43,129 +32,69 @@
     background: var(--panel); border: 1px solid var(--cyan-dim); color: var(--cyan);
     padding: 6px 10px; border-radius: 6px; font-size: 12px; letter-spacing: 1px;
   }
-
   .core-wrap {
-    position: relative; z-index: 2;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1;
   }
   .reactor {
-    position: relative; width: 210px; height: 210px;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer;
+    position: relative; width: 200px; height: 200px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
   }
-  .ring {
-    position: absolute; border-radius: 50%; border: 2px solid transparent;
-  }
-  .r1 {
-    width: 210px; height: 210px;
-    border-top-color: var(--cyan); border-bottom-color: var(--cyan);
-    animation: spin 12s linear infinite;
-  }
-  .r2 {
-    width: 174px; height: 174px;
-    border-left-color: var(--blue); border-right-color: var(--cyan);
-    border-style: dashed;
-    animation: spin-rev 8s linear infinite;
-  }
-  .r3 {
-    width: 136px; height: 136px;
-    border: 1px solid var(--cyan-dim);
-    box-shadow: 0 0 25px rgba(0, 240, 255, 0.25) inset;
-  }
+  .ring { position: absolute; border-radius: 50%; border: 2px solid transparent; }
+  .r1 { width: 200px; height: 200px; border-top-color: var(--cyan); border-bottom-color: var(--cyan); animation: spin 12s linear infinite; }
+  .r2 { width: 164px; height: 164px; border-left-color: var(--blue); border-right-color: var(--cyan); border-style: dashed; animation: spin-rev 8s linear infinite; }
   .core-center {
-    width: 92px; height: 92px; border-radius: 50%;
+    width: 90px; height: 90px; border-radius: 50%;
     background: radial-gradient(circle, rgba(0,240,255,0.45) 0%, rgba(0,119,255,0.15) 70%, transparent 100%);
-    border: 2px solid var(--cyan);
-    box-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
+    border: 2px solid var(--cyan); box-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
-  .speaking .core-center {
-    animation: pulse-speak 0.45s ease-in-out infinite alternate;
-    box-shadow: 0 0 50px var(--cyan);
-  }
-  .listening .core-center {
-    border-color: var(--warn);
-    box-shadow: 0 0 45px var(--warn);
-  }
+  .speaking .core-center { animation: pulse-speak 0.45s ease-in-out infinite alternate; box-shadow: 0 0 50px var(--cyan); }
+  .listening .core-center { border-color: var(--warn); box-shadow: 0 0 45px var(--warn); }
   .status-badge {
     margin-top: 14px; font-size: 11px; letter-spacing: 3px;
-    padding: 4px 12px; border: 1px solid var(--cyan-dim); border-radius: 20px;
-    background: var(--panel);
+    padding: 4px 12px; border: 1px solid var(--cyan-dim); border-radius: 20px; background: var(--panel);
   }
-
-  .telemetry {
-    position: relative; z-index: 2;
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    margin-bottom: 10px;
-  }
-  .t-box {
-    background: var(--panel); border: 1px solid var(--cyan-dim);
-    padding: 8px; border-radius: 8px; text-align: center;
-  }
+  .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .t-box { background: var(--panel); border: 1px solid var(--cyan-dim); padding: 8px; border-radius: 8px; text-align: center; }
   .t-label { font-size: 9px; opacity: 0.7; letter-spacing: 1px; }
   .t-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
-
   .console {
-    position: relative; z-index: 2;
-    background: var(--panel); border: 1px solid var(--cyan-dim);
-    border-radius: 10px; padding: 12px; min-height: 86px; max-height: 120px;
-    overflow-y: auto; margin-bottom: 10px;
-    font-size: 13px; line-height: 1.4; color: #d8fbff;
+    background: var(--panel); border: 1px solid var(--cyan-dim); border-radius: 10px;
+    padding: 12px; min-height: 90px; max-height: 130px; overflow-y: auto;
+    margin-bottom: 10px; font-size: 13px; line-height: 1.4; color: #d8fbff;
   }
   .console-tag { font-size: 10px; color: var(--cyan); letter-spacing: 1.5px; margin-bottom: 4px; }
-
-  .quick-row {
-    position: relative; z-index: 2;
-    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px;
-  }
+  .quick-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
   .q-btn {
     flex: 0 0 auto; background: rgba(0, 240, 255, 0.1);
-    border: 1px solid var(--cyan-dim); color: var(--cyan);
-    padding: 7px 11px; border-radius: 16px; font-size: 11px;
+    border: 1px solid var(--cyan-dim); color: var(--cyan); padding: 7px 11px; border-radius: 16px; font-size: 11px;
   }
-  .input-bar {
-    position: relative; z-index: 2;
-    display: flex; gap: 8px;
-  }
+  .input-bar { display: flex; gap: 8px; }
   input[type="text"] {
     flex: 1; background: var(--panel); border: 1px solid var(--cyan-dim);
     color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 14px; outline: none;
   }
-  .send-btn {
-    background: var(--cyan); color: #020813; font-weight: 700;
-    border: none; padding: 0 16px; border-radius: 8px; font-size: 13px;
-  }
-
+  .send-btn { background: var(--cyan); color: #020813; font-weight: 700; border: none; padding: 0 16px; border-radius: 8px; font-size: 13px; }
   .modal {
-    position: fixed; inset: 0; background: rgba(2, 8, 19, 0.92); z-index: 10;
+    position: fixed; inset: 0; background: rgba(2, 8, 19, 0.94); z-index: 10;
     display: none; flex-direction: column; justify-content: center; padding: 24px;
   }
   .modal.open { display: flex; }
-  .modal-card {
-    background: #071933; border: 1px solid var(--cyan); border-radius: 12px; padding: 18px;
-  }
+  .modal-card { background: #071933; border: 1px solid var(--cyan); border-radius: 12px; padding: 18px; }
   .modal h3 { font-size: 14px; letter-spacing: 2px; margin-bottom: 10px; }
   .modal p { font-size: 12px; color: #b8e8f5; margin-bottom: 12px; line-height: 1.4; }
   .modal input { width: 100%; margin-bottom: 12px; }
   .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
-
   @keyframes spin { 100% { transform: rotate(360deg); } }
   @keyframes spin-rev { 100% { transform: rotate(-360deg); } }
-  @keyframes pulse-speak {
-    from { transform: scale(0.95); }
-    to { transform: scale(1.12); }
-  }
+  @keyframes pulse-speak { from { transform: scale(0.95); } to { transform: scale(1.12); } }
 </style>
 </head>
 <body>
-<div class="grid-bg"></div>
-
 <header>
   <div>
     <div class="sys-title">J.A.R.V.I.S.</div>
-    <div class="sys-sub">MARK VII // PROTOCOLO ATTIVO</div>
+    <div class="sys-sub">BUILD 2.0 // DIAGNOSTICA ATTIVA</div>
   </div>
   <button class="btn-icon" onclick="toggleSettings()">API KEY</button>
 </header>
@@ -174,7 +103,6 @@
   <div class="reactor" id="reactor" onclick="handleCoreTap()">
     <div class="ring r1"></div>
     <div class="ring r2"></div>
-    <div class="ring r3"></div>
     <div class="core-center">
       <div style="font-size:10px;letter-spacing:2px;">CORE</div>
       <div style="font-size:16px;font-weight:700;">ONLINE</div>
@@ -185,23 +113,14 @@
 
 <div>
   <div class="telemetry">
-    <div class="t-box">
-      <div class="t-label">ORA LOCALE</div>
-      <div class="t-val" id="clockVal">--:--</div>
-    </div>
-    <div class="t-box">
-      <div class="t-label">SISTEMA</div>
-      <div class="t-val">STABILE</div>
-    </div>
-    <div class="t-box">
-      <div class="t-label">UTENTE</div>
-      <div class="t-val">SIGNOR MARCO</div>
-    </div>
+    <div class="t-box"><div class="t-label">ORA</div><div class="t-val" id="clockVal">--:--</div></div>
+    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.0</div></div>
+    <div class="t-box"><div class="t-label">UTENTE</div><div class="t-val">SIGNOR MARCO</div></div>
   </div>
 
   <div class="console">
     <div class="console-tag">LOG VOCALE // J.A.R.V.I.S.</div>
-    <div id="outputText">In attesa di inizializzazione vocale, Signor Marco. Tocchi il nucleo per avviare.</div>
+    <div id="outputText">Build 2.0 pronta, Signor Marco. Tocchi il nucleo per avviare.</div>
   </div>
 
   <div class="quick-row">
@@ -211,7 +130,7 @@
   </div>
 
   <div class="input-bar">
-    <input type="text" id="cmdInput" placeholder="Scriva o detti un comando, Signor Marco..." onkeydown="if(event.key==='Enter') sendCommand()">
+    <input type="text" id="cmdInput" placeholder="Comandi al sistema, Signor Marco..." onkeydown="if(event.key==='Enter') sendCommand()">
     <button class="send-btn" onclick="sendCommand()">INVIA</button>
   </div>
 </div>
@@ -219,7 +138,7 @@
 <div class="modal" id="settingsModal">
   <div class="modal-card">
     <h3>CONFIGURAZIONE AI GEMINI</h3>
-    <p>Incolli la sua API Key gratuita di Google AI Studio per risposte intelligenti complete. Senza chiave, J.A.R.V.I.S. userà le risposte integrate.</p>
+    <p>Incolli la sua API Key di Google AI Studio (inizia con AIza...).</p>
     <input type="text" id="apiKeyInput" placeholder="AIzaSy...">
     <div class="modal-actions">
       <button class="btn-icon" onclick="toggleSettings()">CHIUDI</button>
@@ -238,94 +157,72 @@
     if (!('speechSynthesis' in window)) return;
     const voices = speechSynthesis.getVoices();
     const itVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes('it'));
-    preferredVoice =
-      itVoices.find(v => /luca|cosimo|giorgio|diego|paolo|male|enhanced|premium/i.test(v.name)) ||
-      itVoices[0] ||
-      voices[0];
+    preferredVoice = itVoices.find(v => /luca|cosimo|giorgio|diego|paolo|male|enhanced|premium/i.test(v.name)) || itVoices[0] || voices[0];
   }
-  if ('speechSynthesis' in window) {
-    loadVoices();
-    speechSynthesis.onvoiceschanged = loadVoices;
-  }
+  if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 
   function updateClock() {
-    const now = new Date();
-    document.getElementById('clockVal').textContent =
-      now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('clockVal').textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   }
-  setInterval(updateClock, 1000);
-  updateClock();
+  setInterval(updateClock, 1000); updateClock();
 
   function setStatus(txt, mode) {
-    const badge = document.getElementById('statusBadge');
-    const reactor = document.getElementById('reactor');
-    badge.textContent = txt;
-    reactor.classList.remove('speaking', 'listening');
-    if (mode) reactor.classList.add(mode);
+    document.getElementById('statusBadge').textContent = txt;
+    const r = document.getElementById('reactor');
+    r.classList.remove('speaking', 'listening');
+    if (mode) r.classList.add(mode);
   }
 
   function speak(text) {
     document.getElementById('outputText').textContent = text;
-    if (!('speechSynthesis' in window)) {
-      setStatus('PRONTO', '');
-      return;
-    }
+    if (!('speechSynthesis' in window)) { setStatus('PRONTO', ''); return; }
     try {
       speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       if (preferredVoice) utter.voice = preferredVoice;
-      utter.lang = 'it-IT';
-      utter.pitch = 0.78;
-      utter.rate = 0.94;
+      utter.lang = 'it-IT'; utter.pitch = 0.78; utter.rate = 0.94;
       utter.onstart = () => setStatus('IN RISPOSTA', 'speaking');
       utter.onend = () => setStatus('PRONTO', '');
       utter.onerror = () => setStatus('PRONTO', '');
       speechSynthesis.speak(utter);
-    } catch (e) {
-      setStatus('PRONTO', '');
-    }
+    } catch (e) { setStatus('PRONTO', ''); }
   }
 
   function greetUser() {
     greeted = true;
-    speak("Salve, Signor Marco. I sistemi sono allineati e in attesa di istruzioni. Spero non abbia intenzione di far saltare di nuovo qualche fusibile.");
+    speak("Salve, Signor Marco. Build 2.0 operativa. In attesa dei suoi ordini.");
   }
 
   function quickStatus() {
-    const now = new Date();
-    const ora = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    speak(`Sono le ${ora}, Signor Marco. Diagnostica completata: nessun guasto rilevato, salvo forse la sua pazienza.`);
+    const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    speak(`Sono le ${ora}, Signor Marco. Chiave API ${apiKey ? 'presente' : 'non inserita'}.`);
   }
 
-  function handleCoreTap() {
-    if (!greeted) {
-      greetUser();
-    } else {
-      startVoice();
-    }
-  }
+  function handleCoreTap() { if (!greeted) greetUser(); else startVoice(); }
 
   function startVoice() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      speak("Il microfono diretto non è disponibile in questa finestra, Signor Marco. Può usare il microfono sulla tastiera in basso.");
-      document.getElementById('cmdInput').focus();
-      return;
-    }
-    const rec = new SpeechRec();
-    rec.lang = 'it-IT';
-    rec.interimResults = false;
+    if (!SpeechRec) { document.getElementById('cmdInput').focus(); return; }
+    const rec = new SpeechRec(); rec.lang = 'it-IT'; rec.interimResults = false;
     rec.onstart = () => setStatus('IN ASCOLTO...', 'listening');
-    rec.onresult = (e) => {
-      const transcript = e.results[0][0].transcript;
-      document.getElementById('cmdInput').value = transcript;
-      sendCommand();
-    };
-    rec.onerror = () => {
-      setStatus('PRONTO', '');
-      document.getElementById('cmdInput').focus();
-    };
+    rec.onresult = (e) => { document.getElementById('cmdInput').value = e.results[0][0].transcript; sendCommand(); };
+    rec.onerror = () => { setStatus('PRONTO', ''); document.getElementById('cmdInput').focus(); };
     rec.start();
+  }
+
+  async function callGemini(model, q) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: "Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark. Rivolgiti all'utente chiamandolo sempre 'Signor Marco'. Usa un tono britannico-elegante, calmo, formale e sottilmente ironico. Rispondi in italiano in massimo 2 frasi brevi." }]
+        },
+        contents: [{ parts: [{ text: q }] }]
+      })
+    });
+    const data = await res.json();
+    return { ok: res.ok, status: res.status, data };
   }
 
   async function sendCommand() {
@@ -336,33 +233,26 @@
     setStatus('ELABORAZIONE...', 'speaking');
 
     if (!apiKey) {
-      const low = q.toLowerCase();
-      if (low.includes('ora') || low.includes('che ore')) {
-        quickStatus();
-      } else if (low.includes('ciao') || low.includes('salve')) {
-        greetUser();
-      } else {
-        speak(`Ho registrato la richiesta, Signor Marco: "${q}". Senza chiave API posso solo fare da segreteria di lusso.`);
-      }
+      speak("Nessuna chiave API salvata, Signor Marco. La inserisca dal pulsante in alto a destra.");
       return;
     }
 
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: "Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark. Rivolgiti all'utente chiamandolo sempre 'Signor Marco'. Usa un tono britannico-elegante, calmo, formale, lucido e sottilmente ironico, come un maggiordomo tecnologico impeccabile. Rispondi in italiano con frasi brevi e naturali (massimo 2 frasi) adatte a essere lette ad alta voce." }]
-          },
-          contents: [{ parts: [{ text: q }] }]
-        })
-      });
-      const data = await res.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Mi scuso, Signor Marco, si è verificata un'interferenza nella trasmissione dati.";
-      speak(reply.replace(/[*#_]/g, ''));
+      const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+      let lastErr = "";
+      for (const m of models) {
+        const r = await callGemini(m, q);
+        if (r.ok && r.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+          const reply = r.data.candidates[0].content.parts[0].text;
+          speak(reply.replace(/[*#_]/g, ''));
+          return;
+        }
+        lastErr = r.data?.error?.message || `HTTP ${r.status}`;
+        if (r.status === 400 || r.status === 403) break;
+      }
+      speak(`Anomalia API rilevata, Signor Marco: ${lastErr}`);
     } catch (err) {
-      speak("Impossibile raggiungere i server principali al momento, Signor Marco.");
+      speak(`Errore di rete, Signor Marco: ${err.message}`);
     }
   }
 
@@ -376,14 +266,8 @@
     apiKey = document.getElementById('apiKeyInput').value.trim();
     try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
     toggleSettings();
-    speak("Chiave API registrata, Signor Marco. Ora possiamo conversare seriamente.");
+    speak("Chiave API registrata nella Build 2.0, Signor Marco.");
   }
-
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      if (!greeted) greetUser();
-    }, 500);
-  });
 </script>
 </body>
 </html>
