@@ -159,13 +159,36 @@ Adotta un tono calmo, formale, elegante, lucido e sottilmente ironico, all'altez
 Rispondi sempre in italiano naturale, chiaro e concreto: vai dritto al punto, dai spiegazioni pratiche e passaggi ordinati quando serve, e calibra la lunghezza in base alla domanda (breve per saluti o risposte rapide, più articolata e utile quando ti viene chiesta un'analisi o una guida).
 Non usare asterischi, cancelletti o formattazione markdown pesante perché il testo viene letto anche ad alta voce. Se ti vengono chiesti dati in tempo reale che non hai (come il meteo esatto del momento), chiariscilo con eleganza e praticità.`;
 
+  function scoreItalianVoice(voice) {
+    const name = (voice.name || "").toLowerCase();
+    const uri = (voice.voiceURI || "").toLowerCase();
+    const combined = `${name} ${uri}`;
+    let score = 0;
+
+    if (/it[-_]?it/i.test(voice.lang || "")) score += 20;
+    else if ((voice.lang || "").toLowerCase().startsWith("it")) score += 10;
+
+    if (/luca|cosimo|giorgio|diego|paolo|matteo|lorenzo|andrea|marcello|riccardo/i.test(combined)) score += 35;
+    if (/\bmale\b|uomo|maschile/i.test(combined)) score += 20;
+    if (/enhanced|premium|natural|neural/i.test(combined)) score += 10;
+    if (/alice|federica|paola|chiara|giulia|elisa|emma|silvia|francesca|female/i.test(combined)) score -= 40;
+
+    return score;
+  }
+
   function loadVoices() {
     if (!('speechSynthesis' in window)) return;
-    const voices = speechSynthesis.getVoices();
-    const itVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes('it'));
-    preferredVoice = itVoices.find(v => /luca|cosimo|giorgio|diego|paolo|male|enhanced|premium/i.test(v.name)) || itVoices[0] || voices[0];
+    const voices = speechSynthesis.getVoices() || [];
+    const itVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('it'));
+    const pool = itVoices.length ? itVoices : voices;
+    if (!pool.length) return;
+    preferredVoice = [...pool].sort((a, b) => scoreItalianVoice(b) - scoreItalianVoice(a))[0];
   }
-  if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
 
   function updateClock() {
     document.getElementById('clockVal').textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -179,16 +202,29 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     if (mode) r.classList.add(mode);
   }
 
+  function prepareSpeechText(raw) {
+    return raw
+      .replace(/[*#_`~]/g, '')
+      .replace(/\s*([.;:!?])\s*/g, '$1 ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function speak(text) {
+    loadVoices();
+    const spokenText = prepareSpeechText(text);
     const el = document.getElementById('outputText');
-    el.textContent = text;
+    el.textContent = spokenText;
     el.scrollTop = el.scrollHeight;
     if (!('speechSynthesis' in window)) { setStatus('PRONTO', ''); return; }
     try {
       speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
+      const utter = new SpeechSynthesisUtterance(spokenText);
       if (preferredVoice) utter.voice = preferredVoice;
-      utter.lang = 'it-IT'; utter.pitch = 0.78; utter.rate = 0.95;
+      utter.lang = 'it-IT';
+      utter.pitch = 0.72;
+      utter.rate = 0.90;
+      utter.volume = 1.0;
       utter.onstart = () => setStatus('IN RISPOSTA', 'speaking');
       utter.onend = () => setStatus('PRONTO', '');
       utter.onerror = () => setStatus('PRONTO', '');
@@ -209,6 +245,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
   function handleCoreTap() { if (!greeted) greetUser(); else startVoice(); }
 
   function startVoice() {
+    loadVoices();
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) { document.getElementById('cmdInput').focus(); return; }
     const rec = new SpeechRec(); rec.lang = 'it-IT'; rec.interimResults = false;
@@ -233,6 +270,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
   }
 
   async function sendCommand() {
+    loadVoices();
     const input = document.getElementById('cmdInput');
     const q = input.value.trim();
     if (!q) return;
@@ -252,7 +290,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
       for (const m of models) {
         const r = await callGemini(m, turnsToSend);
         if (r.ok && r.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-          const cleanReply = r.data.candidates[0].content.parts[0].text.replace(/[*#`_]/g, '').trim();
+          const cleanReply = prepareSpeechText(r.data.candidates[0].content.parts[0].text);
           chatHistory.push({ role: 'user', parts: [{ text: q }] });
           chatHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
           speak(cleanReply);
