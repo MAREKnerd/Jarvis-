@@ -64,11 +64,12 @@
     margin-bottom: 10px; font-size: 13px; line-height: 1.45; color: #d8fbff;
   }
   .console-tag { font-size: 10px; color: var(--cyan); letter-spacing: 1.5px; margin-bottom: 4px; }
-  .quick-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+  .quick-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; align-items: center; }
   .q-btn {
     flex: 0 0 auto; background: rgba(0, 240, 255, 0.1);
     border: 1px solid var(--cyan-dim); color: var(--cyan); padding: 7px 11px; border-radius: 16px; font-size: 11px;
   }
+  select.q-btn { max-width: 150px; outline: none; }
   .input-bar { display: flex; gap: 8px; }
   input[type="text"] {
     flex: 1; background: var(--panel); border: 1px solid var(--cyan-dim);
@@ -126,7 +127,9 @@
   <div class="quick-row">
     <button class="q-btn" onclick="greetUser()">Salve, Signor Marco</button>
     <button class="q-btn" onclick="quickStatus()">Stato Sistemi</button>
-    <button class="q-btn" onclick="startVoice()">Ascolta Voce</button>
+    <select class="q-btn" id="voiceSelect" onchange="onVoiceChange()" aria-label="Seleziona voce">
+      <option value="">Voce auto</option>
+    </select>
   </div>
 
   <div class="input-bar">
@@ -149,9 +152,15 @@
 
 <script>
   let apiKey = "";
-  try { apiKey = localStorage.getItem("jarvis_api_key") || ""; } catch(e) {}
+  let savedVoiceName = "";
+  try {
+    apiKey = localStorage.getItem("jarvis_api_key") || "";
+    savedVoiceName = localStorage.getItem("jarvis_voice_name") || "";
+  } catch(e) {}
+
   let greeted = false;
   let preferredVoice = null;
+  let availableVoices = [];
   const chatHistory = [];
 
   const SYSTEM_PROMPT = `Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark, ora operativo per l'utente che chiami sempre "Signor Marco".
@@ -176,13 +185,49 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     return score;
   }
 
+  function populateVoiceSelect(voices) {
+    const sel = document.getElementById('voiceSelect');
+    if (!sel) return;
+    const prevVal = savedVoiceName || sel.value;
+    sel.innerHTML = '<option value="">Voce auto</option>';
+
+    voices.forEach((v) => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name} (${v.lang || 'it'})`;
+      sel.appendChild(opt);
+    });
+
+    if (prevVal && voices.some(v => v.name === prevVal)) {
+      sel.value = prevVal;
+    }
+  }
+
   function loadVoices() {
     if (!('speechSynthesis' in window)) return;
     const voices = speechSynthesis.getVoices() || [];
+    if (!voices.length) return;
+
     const itVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('it'));
-    const pool = itVoices.length ? itVoices : voices;
-    if (!pool.length) return;
-    preferredVoice = [...pool].sort((a, b) => scoreItalianVoice(b) - scoreItalianVoice(a))[0];
+    availableVoices = (itVoices.length ? itVoices : voices).sort((a, b) => scoreItalianVoice(b) - scoreItalianVoice(a));
+    populateVoiceSelect(availableVoices);
+
+    if (savedVoiceName) {
+      const manualMatch = availableVoices.find(v => v.name === savedVoiceName);
+      if (manualMatch) {
+        preferredVoice = manualMatch;
+        return;
+      }
+    }
+    preferredVoice = availableVoices[0] || null;
+  }
+
+  function onVoiceChange() {
+    const sel = document.getElementById('voiceSelect');
+    savedVoiceName = sel ? sel.value : "";
+    try { localStorage.setItem("jarvis_voice_name", savedVoiceName); } catch(e) {}
+    loadVoices();
+    speak(`Voce impostata su ${preferredVoice ? preferredVoice.name : 'automatica'}, Signor Marco.`);
   }
 
   if ('speechSynthesis' in window) {
