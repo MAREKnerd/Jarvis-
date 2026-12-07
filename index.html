@@ -60,8 +60,8 @@
   .t-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
   .console {
     background: var(--panel); border: 1px solid var(--cyan-dim); border-radius: 10px;
-    padding: 12px; min-height: 90px; max-height: 130px; overflow-y: auto;
-    margin-bottom: 10px; font-size: 13px; line-height: 1.4; color: #d8fbff;
+    padding: 12px; min-height: 96px; max-height: 150px; overflow-y: auto;
+    margin-bottom: 10px; font-size: 13px; line-height: 1.45; color: #d8fbff;
   }
   .console-tag { font-size: 10px; color: var(--cyan); letter-spacing: 1.5px; margin-bottom: 4px; }
   .quick-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
@@ -94,7 +94,7 @@
 <header>
   <div>
     <div class="sys-title">J.A.R.V.I.S.</div>
-    <div class="sys-sub">BUILD 2.0 // DIAGNOSTICA ATTIVA</div>
+    <div class="sys-sub">BUILD 2.1 // COGNIZIONE AVANZATA</div>
   </div>
   <button class="btn-icon" onclick="toggleSettings()">API KEY</button>
 </header>
@@ -114,13 +114,13 @@
 <div>
   <div class="telemetry">
     <div class="t-box"><div class="t-label">ORA</div><div class="t-val" id="clockVal">--:--</div></div>
-    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.0</div></div>
+    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.1</div></div>
     <div class="t-box"><div class="t-label">UTENTE</div><div class="t-val">SIGNOR MARCO</div></div>
   </div>
 
   <div class="console">
     <div class="console-tag">LOG VOCALE // J.A.R.V.I.S.</div>
-    <div id="outputText">Build 2.0 pronta, Signor Marco. Tocchi il nucleo per avviare.</div>
+    <div id="outputText">Build 2.1 pronta, Signor Marco. Sistemi cognitivi allineati e in attesa.</div>
   </div>
 
   <div class="quick-row">
@@ -152,6 +152,12 @@
   try { apiKey = localStorage.getItem("jarvis_api_key") || ""; } catch(e) {}
   let greeted = false;
   let preferredVoice = null;
+  const chatHistory = [];
+
+  const SYSTEM_PROMPT = `Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark, ora operativo per l'utente che chiami sempre "Signor Marco".
+Adotta un tono calmo, formale, elegante, lucido e sottilmente ironico, all'altezza di un assistente tecnologico di altissimo livello, senza mai risultare sdolcinato o invadente.
+Rispondi sempre in italiano naturale, chiaro e concreto: vai dritto al punto, dai spiegazioni pratiche e passaggi ordinati quando serve, e calibra la lunghezza in base alla domanda (breve per saluti o risposte rapide, più articolata e utile quando ti viene chiesta un'analisi o una guida).
+Non usare asterischi, cancelletti o formattazione markdown pesante perché il testo viene letto anche ad alta voce. Se ti vengono chiesti dati in tempo reale che non hai (come il meteo esatto del momento), chiariscilo con eleganza e praticità.`;
 
   function loadVoices() {
     if (!('speechSynthesis' in window)) return;
@@ -174,13 +180,15 @@
   }
 
   function speak(text) {
-    document.getElementById('outputText').textContent = text;
+    const el = document.getElementById('outputText');
+    el.textContent = text;
+    el.scrollTop = el.scrollHeight;
     if (!('speechSynthesis' in window)) { setStatus('PRONTO', ''); return; }
     try {
       speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       if (preferredVoice) utter.voice = preferredVoice;
-      utter.lang = 'it-IT'; utter.pitch = 0.78; utter.rate = 0.94;
+      utter.lang = 'it-IT'; utter.pitch = 0.78; utter.rate = 0.95;
       utter.onstart = () => setStatus('IN RISPOSTA', 'speaking');
       utter.onend = () => setStatus('PRONTO', '');
       utter.onerror = () => setStatus('PRONTO', '');
@@ -190,12 +198,12 @@
 
   function greetUser() {
     greeted = true;
-    speak("Salve, Signor Marco. Build 2.0 operativa. In attesa dei suoi ordini.");
+    speak("Salve, Signor Marco. Build 2.1 operativa e allineata. Come posso esserle utile oggi?");
   }
 
   function quickStatus() {
     const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    speak(`Sono le ${ora}, Signor Marco. Chiave API ${apiKey ? 'presente' : 'non inserita'}.`);
+    speak(`Sono le ${ora}, Signor Marco. Modulo cognitivo attivo e chiave API ${apiKey ? 'regolarmente configurata' : 'assente'}.`);
   }
 
   function handleCoreTap() { if (!greeted) greetUser(); else startVoice(); }
@@ -210,15 +218,14 @@
     rec.start();
   }
 
-  async function callGemini(model, q) {
+  async function callGemini(model, contentsPayload) {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: "Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark. Rivolgiti all'utente chiamandolo sempre 'Signor Marco'. Usa un tono britannico-elegante, calmo, formale e sottilmente ironico. Rispondi in italiano in massimo 2 frasi brevi." }]
-        },
-        contents: [{ parts: [{ text: q }] }]
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        generationConfig: { temperature: 0.7, maxOutputTokens: 450 },
+        contents: contentsPayload
       })
     });
     const data = await res.json();
@@ -237,14 +244,18 @@
       return;
     }
 
+    const turnsToSend = [...chatHistory.slice(-8), { role: 'user', parts: [{ text: q }] }];
+
     try {
       const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
       let lastErr = "";
       for (const m of models) {
-        const r = await callGemini(m, q);
+        const r = await callGemini(m, turnsToSend);
         if (r.ok && r.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-          const reply = r.data.candidates[0].content.parts[0].text;
-          speak(reply.replace(/[*#_]/g, ''));
+          const cleanReply = r.data.candidates[0].content.parts[0].text.replace(/[*#`_]/g, '').trim();
+          chatHistory.push({ role: 'user', parts: [{ text: q }] });
+          chatHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
+          speak(cleanReply);
           return;
         }
         lastErr = r.data?.error?.message || `HTTP ${r.status}`;
@@ -266,7 +277,7 @@
     apiKey = document.getElementById('apiKeyInput').value.trim();
     try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
     toggleSettings();
-    speak("Chiave API registrata nella Build 2.0, Signor Marco.");
+    speak("Chiave API registrata nella Build 2.1, Signor Marco.");
   }
 </script>
 </body>
