@@ -238,7 +238,10 @@
     if (!('speechSynthesis' in window)) return;
     const voices = speechSynthesis.getVoices();
     const itVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes('it'));
-    preferredVoice = itVoices.find(v => /luca|cosimo|giorgio|diego|male/i.test(v.name)) || itVoices[0] || voices[0];
+    preferredVoice =
+      itVoices.find(v => /luca|cosimo|giorgio|diego|paolo|male|enhanced|premium/i.test(v.name)) ||
+      itVoices[0] ||
+      voices[0];
   }
   if ('speechSynthesis' in window) {
     loadVoices();
@@ -272,8 +275,8 @@
       const utter = new SpeechSynthesisUtterance(text);
       if (preferredVoice) utter.voice = preferredVoice;
       utter.lang = 'it-IT';
-      utter.pitch = 0.88;
-      utter.rate = 0.98;
+      utter.pitch = 0.78;
+      utter.rate = 0.94;
       utter.onstart = () => setStatus('IN RISPOSTA', 'speaking');
       utter.onend = () => setStatus('PRONTO', '');
       utter.onerror = () => setStatus('PRONTO', '');
@@ -285,13 +288,13 @@
 
   function greetUser() {
     greeted = true;
-    speak("Salve, Signor Marco. Tutti i sistemi sono operativi e a sua completa disposizione.");
+    speak("Salve, Signor Marco. I sistemi sono allineati e in attesa di istruzioni. Spero non abbia intenzione di far saltare di nuovo qualche fusibile.");
   }
 
   function quickStatus() {
     const now = new Date();
     const ora = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    speak(`Sono le ${ora}, Signor Marco. I protocolli principali sono attivi e l'interfaccia risponde correttamente.`);
+    speak(`Sono le ${ora}, Signor Marco. Diagnostica completata: nessun guasto rilevato, salvo forse la sua pazienza.`);
   }
 
   function handleCoreTap() {
@@ -339,7 +342,7 @@
       } else if (low.includes('ciao') || low.includes('salve')) {
         greetUser();
       } else {
-        speak(`Ho ricevuto il suo messaggio: "${q}", Signor Marco. Inserisca una chiave API gratuita in alto a destra per attivare l'intelligenza artificiale completa.`);
+        speak(`Ho registrato la richiesta, Signor Marco: "${q}". Senza chiave API posso solo fare da segreteria di lusso.`);
       }
       return;
     }
@@ -350,7 +353,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: "Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark. Rivolgiti all'utente chiamandolo sempre 'Signor Marco'. Usa un tono calmo, elegante, formale, preciso e sottilmente ironico. Rispondi in italiano in modo conciso (massimo 2-3 frasi) adatto alla lettura vocale." }]
+            parts: [{ text: "Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark. Rivolgiti all'utente chiamandolo sempre 'Signor Marco'. Usa un tono britannico-elegante, calmo, formale, lucido e sottilmente ironico, come un maggiordomo tecnologico impeccabile. Rispondi in italiano con frasi brevi e naturali (massimo 2 frasi) adatte a essere lette ad alta voce." }]
           },
           contents: [{ parts: [{ text: q }] }]
         })
@@ -373,7 +376,7 @@
     apiKey = document.getElementById('apiKeyInput').value.trim();
     try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
     toggleSettings();
-    speak("Chiave API memorizzata correttamente, Signor Marco.");
+    speak("Chiave API registrata, Signor Marco. Ora possiamo conversare seriamente.");
   }
 
   window.addEventListener('load', () => {
