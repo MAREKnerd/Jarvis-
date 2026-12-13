@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>J.A.R.V.I.S. HUD</title>
-  <script src="https://js.puter.com/v2/"></script>
+  <title>J.A.R.V.I.S. — Tonalità Maschile</title>
   <style>
     :root {
       --cyan: #00f0ff;
       --cyan-dim: rgba(0, 240, 255, 0.25);
       --bg: #040b14;
-      --panel: rgba(8, 24, 40, 0.85);
+      --panel: rgba(8, 24, 40, 0.88);
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; }
     body {
@@ -31,7 +30,7 @@
       font-size: 1.4rem;
       text-shadow: 0 0 12px var(--cyan);
     }
-    .sub { font-size: 0.75rem; opacity: 0.7; letter-spacing: 2px; }
+    .sub { font-size: 0.75rem; opacity: 0.72; letter-spacing: 2px; }
 
     .core-wrap {
       position: relative;
@@ -55,7 +54,7 @@
       width: 105px;
       height: 105px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(0,240,255,0.35), rgba(0,80,110,0.8));
+      background: radial-gradient(circle, rgba(0,240,255,0.35), rgba(0,80,110,0.85));
       border: 2px solid var(--cyan);
       color: #fff;
       font-weight: bold;
@@ -80,9 +79,9 @@
       border-radius: 12px;
       padding: 12px;
       font-size: 0.9rem;
-      line-height: 1.4;
-      min-height: 95px;
-      max-height: 180px;
+      line-height: 1.42;
+      min-height: 100px;
+      max-height: 190px;
       overflow-y: auto;
       text-align: left;
     }
@@ -117,280 +116,4 @@
     button.small {
       background: rgba(0, 240, 255, 0.15);
       border: 1px solid var(--cyan);
-      color: var(--cyan);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button.small:active { background: var(--cyan); color: #000; }
-  </style>
-</head>
-<body>
-
-  <div>
-    <h1>J.A.R.V.I.S.</h1>
-    <div class="sub">SISTEMA VOCALE INTEGRATO</div>
-  </div>
-
-  <div class="core-wrap" id="coreWrap">
-    <div class="ring r1"></div>
-    <div class="ring r2"></div>
-    <button class="core-btn" id="toggleBtn" onclick="toggleJarvis()">ATTIVA</button>
-  </div>
-
-  <div class="hud-box">
-    <div class="status-bar" id="statusText">Stato: In standby</div>
-    <div id="logText">Premi <b>ATTIVA</b> per avviare l'ascolto continuo e la voce maschile.</div>
-  </div>
-
-  <div class="controls">
-    <div class="row">
-      <select id="voicePreset">
-        <option value="it-IT|Adriano">Voce 1: J.A.R.V.I.S. Baritono (IT - Profonda)</option>
-        <option value="it-IT|Biagio">Voce 2: J.A.R.V.I.S. Classico (IT - Calma)</option>
-        <option value="en-GB|Brian">Voce 3: J.A.R.V.I.S. Originale (UK - Maggiordomo)</option>
-      </select>
-      <button class="small" onclick="testVoce()">Test</button>
-    </div>
-    <div class="row">
-      <input type="password" id="geminiKey" placeholder="Incolla qui la tua Gemini API Key..." />
-      <button class="small" onclick="salvaKey()">Salva</button>
-    </div>
-  </div>
-
-  <script>
-    const statusText = document.getElementById("statusText");
-    const logText = document.getElementById("logText");
-    const coreWrap = document.getElementById("coreWrap");
-    const toggleBtn = document.getElementById("toggleBtn");
-    const voicePreset = document.getElementById("voicePreset");
-    const geminiKeyInput = document.getElementById("geminiKey");
-
-    let attivo = false;
-    let staParlando = false;
-    let staElaborando = false;
-    let inAscolto = false;
-    let recognition = null;
-    let restartTimer = null;
-
-    window.addEventListener("DOMContentLoaded", () => {
-      const savedKey = localStorage.getItem("jarvis_gemini_key");
-      if (savedKey) geminiKeyInput.value = savedKey;
-      const savedVoice = localStorage.getItem("jarvis_voice");
-      if (savedVoice) voicePreset.value = savedVoice;
-    });
-
-    voicePreset.addEventListener("change", () => {
-      localStorage.setItem("jarvis_voice", voicePreset.value);
-    });
-
-    function salvaKey() {
-      const val = geminiKeyInput.value.trim();
-      if (!val) return alert("Inserisci prima una API Key valida.");
-      localStorage.setItem("jarvis_gemini_key", val);
-      statusText.textContent = "Stato: API Key salvata sul telefono";
-    }
-
-    function clearRestartTimer() {
-      if (restartTimer) {
-        clearTimeout(restartTimer);
-        restartTimer = null;
-      }
-    }
-
-    function avviaMicrofonoSicuro() {
-      if (!attivo || staParlando || staElaborando || !recognition) return;
-      clearRestartTimer();
-      try {
-        if (!inAscolto) {
-          recognition.start();
-        }
-      } catch (e) {
-        // Se è già avviato o in transizione su iOS, riprova brevemente
-        restartTimer = setTimeout(() => {
-          if (attivo && !staParlando && !staElaborando && !inAscolto) {
-            try { recognition.start(); } catch (err) {}
-          }
-        }, 250);
-      }
-    }
-
-    function fermaMicrofonoSicuro() {
-      clearRestartTimer();
-      inAscolto = false;
-      coreWrap.classList.remove("listening");
-      if (recognition) {
-        try { recognition.abort(); } catch (e) {}
-      }
-    }
-
-    async function parlaJarvis(testo) {
-      staParlando = true;
-      fermaMicrofonoSicuro();
-      coreWrap.classList.add("speaking");
-      statusText.textContent = "Stato: J.A.R.V.I.S. sta parlando...";
-
-      const [lingua, nomeVoce] = voicePreset.value.split("|");
-
-      try {
-        const audio = await puter.ai.txt2speech(testo, {
-          voice: nomeVoce,
-          engine: "neural",
-          language: lingua
-        });
-
-        await new Promise((resolve) => {
-          let done = false;
-          const finish = () => {
-            if (!done) {
-              done = true;
-              resolve();
-            }
-          };
-          audio.onended = finish;
-          audio.onerror = finish;
-          const playPromise = audio.play();
-          if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch(finish);
-          }
-          // Sicurezza anti-blocco se l'evento onended non scatta
-          setTimeout(finish, 15000);
-        });
-      } catch (err) {
-        console.error("Errore TTS neurale:", err);
-      } finally {
-        staParlando = false;
-        coreWrap.classList.remove("speaking");
-        if (attivo && !staElaborando) {
-          avviaMicrofonoSicuro();
-        }
-      }
-    }
-
-    function testVoce() {
-      parlaJarvis("Sistemi online, Marco. Tutti i parametri sono operativi.");
-    }
-
-    async function chiediAGemini(domanda) {
-      staElaborando = true;
-      fermaMicrofonoSicuro();
-
-      const apiKey = localStorage.getItem("jarvis_gemini_key") || geminiKeyInput.value.trim();
-      if (!apiKey) {
-        staElaborando = false;
-        const msg = "Inserisci la tua Gemini API Key nel campo in basso per attivare le risposte.";
-        logText.innerHTML = msg;
-        await parlaJarvis(msg);
-        return;
-      }
-
-      statusText.textContent = "Stato: Elaborazione...";
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: {
-                parts: [{ text: "Sei J.A.R.V.I.S., l'intelligenza artificiale di supporto di Marco. Rispondi in italiano con tono calmo, brillante, formale ma naturale, in modo conciso (massimo 2-3 frasi) adatto alla lettura vocale." }]
-              },
-              contents: [{ parts: [{ text: domanda }] }]
-            })
-          }
-        );
-
-        const data = await res.json();
-        const risposta = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Non ho ricevuto una risposta valida dai server.";
-        logText.innerHTML = `<b>Tu:</b> ${domanda}<br><br><b>J.A.R.V.I.S.:</b> ${risposta}`;
-        staElaborando = false;
-        await parlaJarvis(risposta);
-      } catch (e) {
-        staElaborando = false;
-        statusText.textContent = "Stato: Errore di connessione";
-        if (attivo) avviaMicrofonoSicuro();
-      }
-    }
-
-    function initMicrofono() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        alert("Il browser non supporta il riconoscimento vocale.");
-        return;
-      }
-
-      recognition = new SpeechRecognition();
-      recognition.lang = "it-IT";
-      recognition.continuous = false;
-      recognition.interimResults = false;
-
-      recognition.onstart = () => {
-        inAscolto = true;
-        coreWrap.classList.add("listening");
-        statusText.textContent = "Stato: Microfono attivo in ascolto...";
-      };
-
-      recognition.onresult = (event) => {
-        inAscolto = false;
-        coreWrap.classList.remove("listening");
-        const trascritto = event.results[0][0].transcript.trim();
-        if (trascritto) {
-          logText.innerHTML = `<b>Tu:</b> ${trascritto}`;
-          chiediAGemini(trascritto);
-        } else if (attivo && !staParlando && !staElaborando) {
-          avviaMicrofonoSicuro();
-        }
-      };
-
-      recognition.onerror = (event) => {
-        inAscolto = false;
-        coreWrap.classList.remove("listening");
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-          attivo = false;
-          toggleBtn.textContent = "ATTIVA";
-          statusText.textContent = "Stato: Permesso microfono negato su Safari";
-          return;
-        }
-        if (attivo && !staParlando && !staElaborando) {
-          avviaMicrofonoSicuro();
-        }
-      };
-
-      recognition.onend = () => {
-        inAscolto = false;
-        coreWrap.classList.remove("listening");
-        if (attivo && !staParlando && !staElaborando) {
-          avviaMicrofonoSicuro();
-        }
-      };
-    }
-
-    // Riprende automaticamente l'ascolto se torni sulla scheda su iPhone
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && attivo && !staParlando && !staElaborando) {
-        avviaMicrofonoSicuro();
-      }
-    });
-
-    function toggleJarvis() {
-      if (!recognition) initMicrofono();
-
-      attivo = !attivo;
-      if (attivo) {
-        toggleBtn.textContent = "STOP";
-        // Avvia subito il microfono nel tap così iOS sblocca l'audio/mic immediatamente
-        avviaMicrofonoSicuro();
-        statusText.textContent = "Stato: Sistema attivo, microfono pronto";
-      } else {
-        toggleBtn.textContent = "ATTIVA";
-        staParlando = false;
-        staElaborando = false;
-        coreWrap.classList.remove("listening", "speaking");
-        fermaMicrofonoSicuro();
-        statusText.textContent = "Stato: In standby";
-      }
-    }
-  </script>
-</body>
-</html>
+      color:
