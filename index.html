@@ -1,367 +1,396 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>J.A.R.V.I.S. MK-VII</title>
-<style>
-  :root {
-    --cyan: #00f0ff;
-    --cyan-dim: rgba(0, 240, 255, 0.25);
-    --blue: #0077ff;
-    --bg: #030914;
-    --panel: rgba(6, 20, 40, 0.82);
-    --warn: #ffaa00;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    background: radial-gradient(circle at center, #081c38 0%, var(--bg) 75%);
-    color: var(--cyan);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", monospace;
-    height: 100vh; overflow: hidden;
-    display: flex; flex-direction: column; justify-content: space-between;
-    padding: 16px; user-select: none;
-  }
-  header {
-    display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 1px solid var(--cyan-dim); padding-bottom: 10px;
-  }
-  .sys-title { font-size: 15px; font-weight: 700; letter-spacing: 3px; }
-  .sys-sub { font-size: 10px; opacity: 0.75; letter-spacing: 1.5px; }
-  .btn-icon {
-    background: var(--panel); border: 1px solid var(--cyan-dim); color: var(--cyan);
-    padding: 6px 10px; border-radius: 6px; font-size: 12px; letter-spacing: 1px;
-  }
-  .core-wrap {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1;
-  }
-  .reactor {
-    position: relative; width: 200px; height: 200px;
-    display: flex; align-items: center; justify-content: center; cursor: pointer;
-  }
-  .ring { position: absolute; border-radius: 50%; border: 2px solid transparent; }
-  .r1 { width: 200px; height: 200px; border-top-color: var(--cyan); border-bottom-color: var(--cyan); animation: spin 12s linear infinite; }
-  .r2 { width: 164px; height: 164px; border-left-color: var(--blue); border-right-color: var(--cyan); border-style: dashed; animation: spin-rev 8s linear infinite; }
-  .core-center {
-    width: 90px; height: 90px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(0,240,255,0.45) 0%, rgba(0,119,255,0.15) 70%, transparent 100%);
-    border: 2px solid var(--cyan); box-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-  }
-  .speaking .core-center { animation: pulse-speak 0.45s ease-in-out infinite alternate; box-shadow: 0 0 50px var(--cyan); }
-  .listening .core-center { border-color: var(--warn); box-shadow: 0 0 45px var(--warn); }
-  .status-badge {
-    margin-top: 14px; font-size: 11px; letter-spacing: 3px;
-    padding: 4px 12px; border: 1px solid var(--cyan-dim); border-radius: 20px; background: var(--panel);
-  }
-  .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-  .t-box { background: var(--panel); border: 1px solid var(--cyan-dim); padding: 8px; border-radius: 8px; text-align: center; }
-  .t-label { font-size: 9px; opacity: 0.7; letter-spacing: 1px; }
-  .t-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
-  .console {
-    background: var(--panel); border: 1px solid var(--cyan-dim); border-radius: 10px;
-    padding: 12px; min-height: 96px; max-height: 150px; overflow-y: auto;
-    margin-bottom: 10px; font-size: 13px; line-height: 1.45; color: #d8fbff;
-  }
-  .console-tag { font-size: 10px; color: var(--cyan); letter-spacing: 1.5px; margin-bottom: 4px; }
-  .quick-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; align-items: center; }
-  .q-btn {
-    flex: 0 0 auto; background: rgba(0, 240, 255, 0.1);
-    border: 1px solid var(--cyan-dim); color: var(--cyan); padding: 7px 11px; border-radius: 16px; font-size: 11px;
-  }
-  select.q-btn { max-width: 150px; outline: none; }
-  .input-bar { display: flex; gap: 8px; }
-  input[type="text"] {
-    flex: 1; background: var(--panel); border: 1px solid var(--cyan-dim);
-    color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 14px; outline: none;
-  }
-  .send-btn { background: var(--cyan); color: #020813; font-weight: 700; border: none; padding: 0 16px; border-radius: 8px; font-size: 13px; }
-  .modal {
-    position: fixed; inset: 0; background: rgba(2, 8, 19, 0.94); z-index: 10;
-    display: none; flex-direction: column; justify-content: center; padding: 24px;
-  }
-  .modal.open { display: flex; }
-  .modal-card { background: #071933; border: 1px solid var(--cyan); border-radius: 12px; padding: 18px; }
-  .modal h3 { font-size: 14px; letter-spacing: 2px; margin-bottom: 10px; }
-  .modal p { font-size: 12px; color: #b8e8f5; margin-bottom: 12px; line-height: 1.4; }
-  .modal input { width: 100%; margin-bottom: 12px; }
-  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
-  @keyframes spin { 100% { transform: rotate(360deg); } }
-  @keyframes spin-rev { 100% { transform: rotate(-360deg); } }
-  @keyframes pulse-speak { from { transform: scale(0.95); } to { transform: scale(1.12); } }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>J.A.R.V.I.S. HUD</title>
+  <script src="https://js.puter.com/v2/"></script>
+  <style>
+    :root {
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.25);
+      --bg: #040b14;
+      --panel: rgba(8, 24, 40, 0.85);
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at center, #0a1f35 0%, var(--bg) 75%);
+      color: var(--cyan);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px;
+      text-align: center;
+    }
+    h1 {
+      margin: 6px 0 0;
+      letter-spacing: 5px;
+      font-size: 1.4rem;
+      text-shadow: 0 0 12px var(--cyan);
+    }
+    .sub { font-size: 0.75rem; opacity: 0.7; letter-spacing: 2px; }
+
+    .core-wrap {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 14px 0;
+    }
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 18px var(--cyan-dim), inset 0 0 18px var(--cyan-dim);
+      transition: transform 0.3s ease;
+    }
+    .ring.r1 { width: 190px; height: 190px; border-style: dashed; animation: spin 16s linear infinite; }
+    .ring.r2 { width: 145px; height: 145px; border-width: 3px; animation: spinRev 10s linear infinite; }
+    .core-btn {
+      width: 105px;
+      height: 105px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,240,255,0.35), rgba(0,80,110,0.8));
+      border: 2px solid var(--cyan);
+      color: #fff;
+      font-weight: bold;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 0 25px var(--cyan);
+      z-index: 2;
+      touch-action: manipulation;
+    }
+    .listening .ring.r2 { border-color: #00ff88; box-shadow: 0 0 25px #00ff88; }
+    .speaking .core-btn { transform: scale(1.08); box-shadow: 0 0 40px var(--cyan); }
+
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    @keyframes spinRev { 100% { transform: rotate(-360deg); } }
+
+    .hud-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      min-height: 95px;
+      max-height: 180px;
+      overflow-y: auto;
+      text-align: left;
+    }
+    .status-bar {
+      font-size: 0.78rem;
+      color: #7ef9ff;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .row { display: flex; gap: 8px; }
+    select, input {
+      flex: 1;
+      background: #03101d;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    button.small {
+      background: rgba(0, 240, 255, 0.15);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button.small:active { background: var(--cyan); color: #000; }
+  </style>
 </head>
 <body>
-<header>
-  <div>
-    <div class="sys-title">J.A.R.V.I.S.</div>
-    <div class="sys-sub">BUILD 2.1 // COGNIZIONE AVANZATA</div>
-  </div>
-  <button class="btn-icon" onclick="toggleSettings()">API KEY</button>
-</header>
 
-<div class="core-wrap">
-  <div class="reactor" id="reactor" onclick="handleCoreTap()">
+  <div>
+    <h1>J.A.R.V.I.S.</h1>
+    <div class="sub">SISTEMA VOCALE INTEGRATO</div>
+  </div>
+
+  <div class="core-wrap" id="coreWrap">
     <div class="ring r1"></div>
     <div class="ring r2"></div>
-    <div class="core-center">
-      <div style="font-size:10px;letter-spacing:2px;">CORE</div>
-      <div style="font-size:16px;font-weight:700;">ONLINE</div>
+    <button class="core-btn" id="toggleBtn" onclick="toggleJarvis()">ATTIVA</button>
+  </div>
+
+  <div class="hud-box">
+    <div class="status-bar" id="statusText">Stato: In standby</div>
+    <div id="logText">Premi <b>ATTIVA</b> per avviare l'ascolto continuo e la voce maschile.</div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <select id="voicePreset">
+        <option value="it-IT|Adriano">Voce 1: J.A.R.V.I.S. Baritono (IT - Profonda)</option>
+        <option value="it-IT|Biagio">Voce 2: J.A.R.V.I.S. Classico (IT - Calma)</option>
+        <option value="en-GB|Brian">Voce 3: J.A.R.V.I.S. Originale (UK - Maggiordomo)</option>
+      </select>
+      <button class="small" onclick="testVoce()">Test</button>
+    </div>
+    <div class="row">
+      <input type="password" id="geminiKey" placeholder="Incolla qui la tua Gemini API Key..." />
+      <button class="small" onclick="salvaKey()">Salva</button>
     </div>
   </div>
-  <div class="status-badge" id="statusBadge">TOCCA IL NUCLEO</div>
-</div>
 
-<div>
-  <div class="telemetry">
-    <div class="t-box"><div class="t-label">ORA</div><div class="t-val" id="clockVal">--:--</div></div>
-    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.1</div></div>
-    <div class="t-box"><div class="t-label">UTENTE</div><div class="t-val">SIGNOR MARCO</div></div>
-  </div>
+  <script>
+    const statusText = document.getElementById("statusText");
+    const logText = document.getElementById("logText");
+    const coreWrap = document.getElementById("coreWrap");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const voicePreset = document.getElementById("voicePreset");
+    const geminiKeyInput = document.getElementById("geminiKey");
 
-  <div class="console">
-    <div class="console-tag">LOG VOCALE // J.A.R.V.I.S.</div>
-    <div id="outputText">Build 2.1 pronta, Signor Marco. Sistemi cognitivi allineati e in attesa.</div>
-  </div>
+    let attivo = false;
+    let staParlando = false;
+    let staElaborando = false;
+    let inAscolto = false;
+    let recognition = null;
+    let restartTimer = null;
 
-  <div class="quick-row">
-    <button class="q-btn" onclick="greetUser()">Salve, Signor Marco</button>
-    <button class="q-btn" onclick="quickStatus()">Stato Sistemi</button>
-    <select class="q-btn" id="voiceSelect" onchange="onVoiceChange()" aria-label="Seleziona voce">
-      <option value="">Voce auto</option>
-    </select>
-  </div>
-
-  <div class="input-bar">
-    <input type="text" id="cmdInput" placeholder="Comandi al sistema, Signor Marco..." onkeydown="if(event.key==='Enter') sendCommand()">
-    <button class="send-btn" onclick="sendCommand()">INVIA</button>
-  </div>
-</div>
-
-<div class="modal" id="settingsModal">
-  <div class="modal-card">
-    <h3>CONFIGURAZIONE AI GEMINI</h3>
-    <p>Incolli la sua API Key di Google AI Studio (inizia con AIza...).</p>
-    <input type="text" id="apiKeyInput" placeholder="AIzaSy...">
-    <div class="modal-actions">
-      <button class="btn-icon" onclick="toggleSettings()">CHIUDI</button>
-      <button class="send-btn" style="padding:8px 14px;" onclick="saveKey()">SALVA</button>
-    </div>
-  </div>
-</div>
-
-<script>
-  let apiKey = "";
-  let savedVoiceName = "";
-  try {
-    apiKey = localStorage.getItem("jarvis_api_key") || "";
-    savedVoiceName = localStorage.getItem("jarvis_voice_name") || "";
-  } catch(e) {}
-
-  let greeted = false;
-  let preferredVoice = null;
-  let availableVoices = [];
-  const chatHistory = [];
-
-  const SYSTEM_PROMPT = `Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark, ora operativo per l'utente che chiami sempre "Signor Marco".
-Adotta un tono calmo, formale, elegante, lucido e sottilmente ironico, all'altezza di un assistente tecnologico di altissimo livello, senza mai risultare sdolcinato o invadente.
-Rispondi sempre in italiano naturale, chiaro e concreto: vai dritto al punto, dai spiegazioni pratiche e passaggi ordinati quando serve, e calibra la lunghezza in base alla domanda (breve per saluti o risposte rapide, più articolata e utile quando ti viene chiesta un'analisi o una guida).
-Non usare asterischi, cancelletti o formattazione markdown pesante perché il testo viene letto anche ad alta voce. Se ti vengono chiesti dati in tempo reale che non hai (come il meteo esatto del momento), chiariscilo con eleganza e praticità.`;
-
-  function scoreItalianVoice(voice) {
-    const name = (voice.name || "").toLowerCase();
-    const uri = (voice.voiceURI || "").toLowerCase();
-    const combined = `${name} ${uri}`;
-    let score = 0;
-
-    if (/it[-_]?it/i.test(voice.lang || "")) score += 20;
-    else if ((voice.lang || "").toLowerCase().startsWith("it")) score += 10;
-
-    if (/luca|cosimo|giorgio|diego|paolo|matteo|lorenzo|andrea|marcello|riccardo/i.test(combined)) score += 35;
-    if (/\bmale\b|uomo|maschile/i.test(combined)) score += 20;
-    if (/enhanced|premium|natural|neural/i.test(combined)) score += 10;
-    if (/alice|federica|paola|chiara|giulia|elisa|emma|silvia|francesca|female/i.test(combined)) score -= 40;
-
-    return score;
-  }
-
-  function populateVoiceSelect(voices) {
-    const sel = document.getElementById('voiceSelect');
-    if (!sel) return;
-    const prevVal = savedVoiceName || sel.value;
-    sel.innerHTML = '<option value="">Voce auto</option>';
-
-    voices.forEach((v) => {
-      const opt = document.createElement('option');
-      opt.value = v.name;
-      opt.textContent = `${v.name} (${v.lang || 'it'})`;
-      sel.appendChild(opt);
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedKey = localStorage.getItem("jarvis_gemini_key");
+      if (savedKey) geminiKeyInput.value = savedKey;
+      const savedVoice = localStorage.getItem("jarvis_voice");
+      if (savedVoice) voicePreset.value = savedVoice;
     });
 
-    if (prevVal && voices.some(v => v.name === prevVal)) {
-      sel.value = prevVal;
+    voicePreset.addEventListener("change", () => {
+      localStorage.setItem("jarvis_voice", voicePreset.value);
+    });
+
+    function salvaKey() {
+      const val = geminiKeyInput.value.trim();
+      if (!val) return alert("Inserisci prima una API Key valida.");
+      localStorage.setItem("jarvis_gemini_key", val);
+      statusText.textContent = "Stato: API Key salvata sul telefono";
     }
-  }
 
-  function loadVoices() {
-    if (!('speechSynthesis' in window)) return;
-    const voices = speechSynthesis.getVoices() || [];
-    if (!voices.length) return;
+    function clearRestartTimer() {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+    }
 
-    const itVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('it'));
-    availableVoices = (itVoices.length ? itVoices : voices).sort((a, b) => scoreItalianVoice(b) - scoreItalianVoice(a));
-    populateVoiceSelect(availableVoices);
+    function avviaMicrofonoSicuro() {
+      if (!attivo || staParlando || staElaborando || !recognition) return;
+      clearRestartTimer();
+      try {
+        if (!inAscolto) {
+          recognition.start();
+        }
+      } catch (e) {
+        // Se è già avviato o in transizione su iOS, riprova brevemente
+        restartTimer = setTimeout(() => {
+          if (attivo && !staParlando && !staElaborando && !inAscolto) {
+            try { recognition.start(); } catch (err) {}
+          }
+        }, 250);
+      }
+    }
 
-    if (savedVoiceName) {
-      const manualMatch = availableVoices.find(v => v.name === savedVoiceName);
-      if (manualMatch) {
-        preferredVoice = manualMatch;
+    function fermaMicrofonoSicuro() {
+      clearRestartTimer();
+      inAscolto = false;
+      coreWrap.classList.remove("listening");
+      if (recognition) {
+        try { recognition.abort(); } catch (e) {}
+      }
+    }
+
+    async function parlaJarvis(testo) {
+      staParlando = true;
+      fermaMicrofonoSicuro();
+      coreWrap.classList.add("speaking");
+      statusText.textContent = "Stato: J.A.R.V.I.S. sta parlando...";
+
+      const [lingua, nomeVoce] = voicePreset.value.split("|");
+
+      try {
+        const audio = await puter.ai.txt2speech(testo, {
+          voice: nomeVoce,
+          engine: "neural",
+          language: lingua
+        });
+
+        await new Promise((resolve) => {
+          let done = false;
+          const finish = () => {
+            if (!done) {
+              done = true;
+              resolve();
+            }
+          };
+          audio.onended = finish;
+          audio.onerror = finish;
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(finish);
+          }
+          // Sicurezza anti-blocco se l'evento onended non scatta
+          setTimeout(finish, 15000);
+        });
+      } catch (err) {
+        console.error("Errore TTS neurale:", err);
+      } finally {
+        staParlando = false;
+        coreWrap.classList.remove("speaking");
+        if (attivo && !staElaborando) {
+          avviaMicrofonoSicuro();
+        }
+      }
+    }
+
+    function testVoce() {
+      parlaJarvis("Sistemi online, Marco. Tutti i parametri sono operativi.");
+    }
+
+    async function chiediAGemini(domanda) {
+      staElaborando = true;
+      fermaMicrofonoSicuro();
+
+      const apiKey = localStorage.getItem("jarvis_gemini_key") || geminiKeyInput.value.trim();
+      if (!apiKey) {
+        staElaborando = false;
+        const msg = "Inserisci la tua Gemini API Key nel campo in basso per attivare le risposte.";
+        logText.innerHTML = msg;
+        await parlaJarvis(msg);
         return;
       }
-    }
-    preferredVoice = availableVoices[0] || null;
-  }
 
-  function onVoiceChange() {
-    const sel = document.getElementById('voiceSelect');
-    savedVoiceName = sel ? sel.value : "";
-    try { localStorage.setItem("jarvis_voice_name", savedVoiceName); } catch(e) {}
-    loadVoices();
-    speak(`Voce impostata su ${preferredVoice ? preferredVoice.name : 'automatica'}, Signor Marco.`);
-  }
+      statusText.textContent = "Stato: Elaborazione...";
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: "Sei J.A.R.V.I.S., l'intelligenza artificiale di supporto di Marco. Rispondi in italiano con tono calmo, brillante, formale ma naturale, in modo conciso (massimo 2-3 frasi) adatto alla lettura vocale." }]
+              },
+              contents: [{ parts: [{ text: domanda }] }]
+            })
+          }
+        );
 
-  if ('speechSynthesis' in window) {
-    loadVoices();
-    speechSynthesis.onvoiceschanged = loadVoices;
-  }
-
-  function updateClock() {
-    document.getElementById('clockVal').textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-  }
-  setInterval(updateClock, 1000); updateClock();
-
-  function setStatus(txt, mode) {
-    document.getElementById('statusBadge').textContent = txt;
-    const r = document.getElementById('reactor');
-    r.classList.remove('speaking', 'listening');
-    if (mode) r.classList.add(mode);
-  }
-
-  function prepareSpeechText(raw) {
-    return raw
-      .replace(/[*#_`~]/g, '')
-      .replace(/\s*([.;:!?])\s*/g, '$1 ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  function speak(text) {
-    loadVoices();
-    const spokenText = prepareSpeechText(text);
-    const el = document.getElementById('outputText');
-    el.textContent = spokenText;
-    el.scrollTop = el.scrollHeight;
-    if (!('speechSynthesis' in window)) { setStatus('PRONTO', ''); return; }
-    try {
-      speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(spokenText);
-      if (preferredVoice) utter.voice = preferredVoice;
-      utter.lang = 'it-IT';
-      utter.pitch = 0.72;
-      utter.rate = 0.90;
-      utter.volume = 1.0;
-      utter.onstart = () => setStatus('IN RISPOSTA', 'speaking');
-      utter.onend = () => setStatus('PRONTO', '');
-      utter.onerror = () => setStatus('PRONTO', '');
-      speechSynthesis.speak(utter);
-    } catch (e) { setStatus('PRONTO', ''); }
-  }
-
-  function greetUser() {
-    greeted = true;
-    speak("Salve, Signor Marco. Build 2.1 operativa e allineata. Come posso esserle utile oggi?");
-  }
-
-  function quickStatus() {
-    const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    speak(`Sono le ${ora}, Signor Marco. Modulo cognitivo attivo e chiave API ${apiKey ? 'regolarmente configurata' : 'assente'}.`);
-  }
-
-  function handleCoreTap() { if (!greeted) greetUser(); else startVoice(); }
-
-  function startVoice() {
-    loadVoices();
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) { document.getElementById('cmdInput').focus(); return; }
-    const rec = new SpeechRec(); rec.lang = 'it-IT'; rec.interimResults = false;
-    rec.onstart = () => setStatus('IN ASCOLTO...', 'listening');
-    rec.onresult = (e) => { document.getElementById('cmdInput').value = e.results[0][0].transcript; sendCommand(); };
-    rec.onerror = () => { setStatus('PRONTO', ''); document.getElementById('cmdInput').focus(); };
-    rec.start();
-  }
-
-  async function callGemini(model, contentsPayload) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        generationConfig: { temperature: 0.7, maxOutputTokens: 450 },
-        contents: contentsPayload
-      })
-    });
-    const data = await res.json();
-    return { ok: res.ok, status: res.status, data };
-  }
-
-  async function sendCommand() {
-    loadVoices();
-    const input = document.getElementById('cmdInput');
-    const q = input.value.trim();
-    if (!q) return;
-    input.value = '';
-    setStatus('ELABORAZIONE...', 'speaking');
-
-    if (!apiKey) {
-      speak("Nessuna chiave API salvata, Signor Marco. La inserisca dal pulsante in alto a destra.");
-      return;
+        const data = await res.json();
+        const risposta = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Non ho ricevuto una risposta valida dai server.";
+        logText.innerHTML = `<b>Tu:</b> ${domanda}<br><br><b>J.A.R.V.I.S.:</b> ${risposta}`;
+        staElaborando = false;
+        await parlaJarvis(risposta);
+      } catch (e) {
+        staElaborando = false;
+        statusText.textContent = "Stato: Errore di connessione";
+        if (attivo) avviaMicrofonoSicuro();
+      }
     }
 
-    const turnsToSend = [...chatHistory.slice(-8), { role: 'user', parts: [{ text: q }] }];
+    function initMicrofono() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Il browser non supporta il riconoscimento vocale.");
+        return;
+      }
 
-    try {
-      const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
-      let lastErr = "";
-      for (const m of models) {
-        const r = await callGemini(m, turnsToSend);
-        if (r.ok && r.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-          const cleanReply = prepareSpeechText(r.data.candidates[0].content.parts[0].text);
-          chatHistory.push({ role: 'user', parts: [{ text: q }] });
-          chatHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
-          speak(cleanReply);
+      recognition = new SpeechRecognition();
+      recognition.lang = "it-IT";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        inAscolto = true;
+        coreWrap.classList.add("listening");
+        statusText.textContent = "Stato: Microfono attivo in ascolto...";
+      };
+
+      recognition.onresult = (event) => {
+        inAscolto = false;
+        coreWrap.classList.remove("listening");
+        const trascritto = event.results[0][0].transcript.trim();
+        if (trascritto) {
+          logText.innerHTML = `<b>Tu:</b> ${trascritto}`;
+          chiediAGemini(trascritto);
+        } else if (attivo && !staParlando && !staElaborando) {
+          avviaMicrofonoSicuro();
+        }
+      };
+
+      recognition.onerror = (event) => {
+        inAscolto = false;
+        coreWrap.classList.remove("listening");
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          attivo = false;
+          toggleBtn.textContent = "ATTIVA";
+          statusText.textContent = "Stato: Permesso microfono negato su Safari";
           return;
         }
-        lastErr = r.data?.error?.message || `HTTP ${r.status}`;
-        if (r.status === 400 || r.status === 403) break;
-      }
-      speak(`Anomalia API rilevata, Signor Marco: ${lastErr}`);
-    } catch (err) {
-      speak(`Errore di rete, Signor Marco: ${err.message}`);
+        if (attivo && !staParlando && !staElaborando) {
+          avviaMicrofonoSicuro();
+        }
+      };
+
+      recognition.onend = () => {
+        inAscolto = false;
+        coreWrap.classList.remove("listening");
+        if (attivo && !staParlando && !staElaborando) {
+          avviaMicrofonoSicuro();
+        }
+      };
     }
-  }
 
-  function toggleSettings() {
-    const m = document.getElementById('settingsModal');
-    document.getElementById('apiKeyInput').value = apiKey;
-    m.classList.toggle('open');
-  }
+    // Riprende automaticamente l'ascolto se torni sulla scheda su iPhone
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && attivo && !staParlando && !staElaborando) {
+        avviaMicrofonoSicuro();
+      }
+    });
 
-  function saveKey() {
-    apiKey = document.getElementById('apiKeyInput').value.trim();
-    try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
-    toggleSettings();
-    speak("Chiave API registrata nella Build 2.1, Signor Marco.");
-  }
-</script>
+    function toggleJarvis() {
+      if (!recognition) initMicrofono();
+
+      attivo = !attivo;
+      if (attivo) {
+        toggleBtn.textContent = "STOP";
+        // Avvia subito il microfono nel tap così iOS sblocca l'audio/mic immediatamente
+        avviaMicrofonoSicuro();
+        statusText.textContent = "Stato: Sistema attivo, microfono pronto";
+      } else {
+        toggleBtn.textContent = "ATTIVA";
+        staParlando = false;
+        staElaborando = false;
+        coreWrap.classList.remove("listening", "speaking");
+        fermaMicrofonoSicuro();
+        statusText.textContent = "Stato: In standby";
+      }
+    }
+  </script>
 </body>
 </html>
