@@ -69,7 +69,7 @@
     flex: 0 0 auto; background: rgba(0, 240, 255, 0.1);
     border: 1px solid var(--cyan-dim); color: var(--cyan); padding: 7px 11px; border-radius: 16px; font-size: 11px;
   }
-  select.q-btn { max-width: 170px; outline: none; }
+  select.q-btn { max-width: 175px; outline: none; }
   .input-bar { display: flex; gap: 8px; }
   input[type="text"] {
     flex: 1; background: var(--panel); border: 1px solid var(--cyan-dim);
@@ -95,7 +95,7 @@
 <header>
   <div>
     <div class="sys-title">J.A.R.V.I.S.</div>
-    <div class="sys-sub">BUILD 2.2 // VOCE MASCHILE NATIVA</div>
+    <div class="sys-sub">BUILD 2.3 // VOCE NATURALE UNICA</div>
   </div>
   <button class="btn-icon" onclick="toggleSettings()">API KEY</button>
 </header>
@@ -115,20 +115,20 @@
 <div>
   <div class="telemetry">
     <div class="t-box"><div class="t-label">ORA</div><div class="t-val" id="clockVal">--:--</div></div>
-    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.2</div></div>
+    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.3</div></div>
     <div class="t-box"><div class="t-label">UTENTE</div><div class="t-val">SIGNOR MARCO</div></div>
   </div>
 
   <div class="console">
     <div class="console-tag">LOG VOCALE // J.A.R.V.I.S.</div>
-    <div id="outputText">Build 2.2 pronta, Signor Marco. Sintesi vocale maschile nativa attiva.</div>
+    <div id="outputText">Build 2.3 pronta, Signor Marco. Timbro maschile naturale e costante.</div>
   </div>
 
   <div class="quick-row">
     <button class="q-btn" onclick="greetUser()">Salve, Signor Marco</button>
     <button class="q-btn" onclick="quickStatus()">Stato Sistemi</button>
-    <select class="q-btn" id="voiceSelect" onchange="onVoiceChange()" aria-label="Seleziona voce maschile">
-      <option value="">Voce maschile auto</option>
+    <select class="q-btn" id="voiceSelect" onchange="onVoiceChange()" aria-label="Seleziona voce">
+      <option value="">Voce maschile fissa</option>
     </select>
   </div>
 
@@ -159,10 +159,17 @@
   } catch(e) {}
 
   let greeted = false;
-  let preferredVoice = null;
+  let lockedVoice = null;
   let availableVoices = [];
   let audioUnlocked = false;
   const chatHistory = [];
+
+  // Stesso timbro e cadenza naturale su tutte le risposte (meno robotico)
+  const JARVIS_TIMBRE = {
+    pitch: 0.90,
+    rate: 0.97,
+    volume: 1.0
+  };
 
   const SYSTEM_PROMPT = `Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark, ora operativo per l'utente che chiami sempre "Signor Marco".
 Adotta un tono calmo, formale, elegante, lucido e sottilmente ironico, all'altezza di un assistente tecnologico di altissimo livello, senza mai risultare sdolcinato o invadente.
@@ -186,7 +193,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     else if (lang.startsWith("it")) score += 15;
 
     if (MALE_MARKERS.test(combined)) score += 45;
-    if (/enhanced|premium|natural|neural/i.test(combined)) score += 10;
+    if (/premium|enhanced|natural/i.test(combined)) score += 15;
     if (isLikelyFemaleVoice(voice)) score -= 100;
 
     return score;
@@ -206,23 +213,24 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
   function populateVoiceSelect(voices) {
     const sel = document.getElementById('voiceSelect');
     if (!sel) return;
-    const prevVal = savedVoiceName || sel.value;
-    sel.innerHTML = '<option value="">Voce maschile auto</option>';
+    const currentSelection = lockedVoice ? lockedVoice.name : (savedVoiceName || "");
+    sel.innerHTML = '';
 
     voices.forEach((v) => {
       const opt = document.createElement('option');
       opt.value = v.name;
-      const tag = isLikelyFemaleVoice(v) ? " (non maschile)" : " (maschile)";
-      opt.textContent = `${v.name}${tag}`;
+      opt.textContent = v.name;
       sel.appendChild(opt);
     });
 
-    if (prevVal && voices.some(v => v.name === prevVal)) {
-      sel.value = prevVal;
+    if (currentSelection && voices.some(v => v.name === currentSelection)) {
+      sel.value = currentSelection;
+    } else if (voices.length) {
+      sel.value = voices[0].name;
     }
   }
 
-  function loadVoices() {
+  function lockSingleVoice() {
     if (!('speechSynthesis' in window)) return;
     const voices = speechSynthesis.getVoices() || [];
     if (!voices.length) return;
@@ -238,28 +246,42 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     availableVoices = [...pool].sort((a, b) => scoreMaleVoice(b) - scoreMaleVoice(a));
     populateVoiceSelect(availableVoices);
 
+    // Se già bloccata e ancora presente, mantiene esattamente la stessa voce
+    if (lockedVoice && availableVoices.some(v => v.name === lockedVoice.name)) {
+      return;
+    }
+
     if (savedVoiceName) {
       const manualMatch = availableVoices.find(v => v.name === savedVoiceName);
       if (manualMatch) {
-        preferredVoice = manualMatch;
+        lockedVoice = manualMatch;
         return;
       }
     }
-    preferredVoice = availableVoices[0] || null;
+
+    lockedVoice = availableVoices[0] || null;
+    if (lockedVoice) {
+      savedVoiceName = lockedVoice.name;
+      try { localStorage.setItem("jarvis_voice_name", savedVoiceName); } catch(e) {}
+    }
   }
 
   function onVoiceChange() {
     unlockSpeechSynthesis();
     const sel = document.getElementById('voiceSelect');
-    savedVoiceName = sel ? sel.value : "";
-    try { localStorage.setItem("jarvis_voice_name", savedVoiceName); } catch(e) {}
-    loadVoices();
-    speak(`Voce maschile impostata su ${preferredVoice ? preferredVoice.name : 'automatica'}, Signor Marco.`);
+    const chosenName = sel ? sel.value : "";
+    const match = availableVoices.find(v => v.name === chosenName);
+    if (match) {
+      lockedVoice = match;
+      savedVoiceName = match.name;
+      try { localStorage.setItem("jarvis_voice_name", savedVoiceName); } catch(e) {}
+    }
+    speak(`Voce bloccata su ${lockedVoice ? lockedVoice.name : 'predefinita'}, Signor Marco.`);
   }
 
   if ('speechSynthesis' in window) {
-    loadVoices();
-    speechSynthesis.onvoiceschanged = loadVoices;
+    lockSingleVoice();
+    speechSynthesis.onvoiceschanged = lockSingleVoice;
   }
 
   function updateClock() {
@@ -277,14 +299,15 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
   function prepareSpeechText(raw) {
     return raw
       .replace(/[*#_`~]/g, '')
-      .replace(/\s*([.;:!?])\s*/g, '$1 ')
+      .replace(/\s*([,;:])\s*/g, '$1 ')
+      .replace(/\s*([.!?])\s*/g, '$1 ')
       .replace(/\s+/g, ' ')
       .trim();
   }
 
   function speak(text) {
     unlockSpeechSynthesis();
-    loadVoices();
+    lockSingleVoice();
     const spokenText = prepareSpeechText(text);
     const el = document.getElementById('outputText');
     el.textContent = spokenText;
@@ -293,11 +316,15 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     try {
       speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(spokenText);
-      if (preferredVoice) utter.voice = preferredVoice;
-      utter.lang = 'it-IT';
-      utter.pitch = 0.72;
-      utter.rate = 0.90;
-      utter.volume = 1.0;
+      if (lockedVoice) {
+        utter.voice = lockedVoice;
+        utter.lang = lockedVoice.lang || 'it-IT';
+      } else {
+        utter.lang = 'it-IT';
+      }
+      utter.pitch = JARVIS_TIMBRE.pitch;
+      utter.rate = JARVIS_TIMBRE.rate;
+      utter.volume = JARVIS_TIMBRE.volume;
       utter.onstart = () => setStatus('IN RISPOSTA', 'speaking');
       utter.onend = () => setStatus('PRONTO', '');
       utter.onerror = () => setStatus('PRONTO', '');
@@ -307,12 +334,12 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
 
   function greetUser() {
     greeted = true;
-    speak("Salve, Signor Marco. Build 2.2 operativa e allineata. Come posso esserle utile oggi?");
+    speak("Salve, Signor Marco. Build 2.3 operativa, con timbro naturale e costante. Come posso esserle utile?");
   }
 
   function quickStatus() {
     const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    speak(`Sono le ${ora}, Signor Marco. Modulo cognitivo attivo e chiave API ${apiKey ? 'regolarmente configurata' : 'assente'}.`);
+    speak(`Sono le ${ora}, Signor Marco. Modulo attivo e chiave API ${apiKey ? 'regolarmente configurata' : 'assente'}.`);
   }
 
   function handleCoreTap() {
@@ -323,7 +350,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
 
   function startVoice() {
     unlockSpeechSynthesis();
-    loadVoices();
+    lockSingleVoice();
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) { document.getElementById('cmdInput').focus(); return; }
     const rec = new SpeechRec(); rec.lang = 'it-IT'; rec.interimResults = false;
@@ -350,7 +377,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
 
   async function sendCommand() {
     unlockSpeechSynthesis();
-    loadVoices();
+    lockSingleVoice();
     const input = document.getElementById('cmdInput');
     const q = input.value.trim();
     if (!q) return;
@@ -396,7 +423,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     apiKey = document.getElementById('apiKeyInput').value.trim();
     try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
     toggleSettings();
-    speak("Chiave API registrata nella Build 2.2, Signor Marco.");
+    speak("Chiave API registrata nella Build 2.3, Signor Marco.");
   }
 </script>
 </body>
