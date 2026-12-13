@@ -95,7 +95,7 @@
 <header>
   <div>
     <div class="sys-title">J.A.R.V.I.S.</div>
-    <div class="sys-sub">BUILD 2.4 // ITALIANO NATURALE</div>
+    <div class="sys-sub">BUILD 2.5 // DIZIONE ITALIANA</div>
   </div>
   <button class="btn-icon" onclick="toggleSettings()">API KEY</button>
 </header>
@@ -115,13 +115,13 @@
 <div>
   <div class="telemetry">
     <div class="t-box"><div class="t-label">ORA</div><div class="t-val" id="clockVal">--:--</div></div>
-    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.4</div></div>
+    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.5</div></div>
     <div class="t-box"><div class="t-label">UTENTE</div><div class="t-val">SIGNOR MARCO</div></div>
   </div>
 
   <div class="console">
     <div class="console-tag">LOG VOCALE // J.A.R.V.I.S.</div>
-    <div id="outputText">Build 2.4 pronta, Signor Marco. Timbro italiano naturale e scorrevole.</div>
+    <div id="outputText">Build 2.5 pronta, Signor Marco. Dizione italiana calibrata senza accento americano.</div>
   </div>
 
   <div class="quick-row">
@@ -164,10 +164,9 @@
   let audioUnlocked = false;
   const chatHistory = [];
 
-  // Tonalità italiana equilibrata e fluida (evita effetto metallico e pronuncia inglese)
   const JARVIS_TIMBRE = {
-    pitch: 0.94,
-    rate: 0.99,
+    pitch: 0.96,
+    rate: 1.02,
     volume: 1.0
   };
 
@@ -176,8 +175,8 @@ Adotta un tono calmo, formale, elegante, lucido e sottilmente ironico, all'altez
 Rispondi sempre in italiano naturale, chiaro e concreto: vai dritto al punto, dai spiegazioni pratiche e passaggi ordinati quando serve, e calibra la lunghezza in base alla domanda (breve per saluti o risposte rapide, più articolata e utile quando ti viene chiesta un'analisi o una guida).
 Non usare asterischi, cancelletti o formattazione markdown pesante perché il testo viene letto anche ad alta voce. Se ti vengono chiesti dati in tempo reale che non hai (come il meteo esatto del momento), chiariscilo con eleganza e praticità.`;
 
-  const FEMALE_MARKERS = /\b(alice|federica|paola|chiara|giulia|elisa|emma|silvia|francesca|sara|martina|anna|sofia|beatrice|martha|kate|serena|female|donna|femminile)\b/i;
-  const BRITISH_MARKERS = /\b(daniel|oliver|arthur|ryan|british|uk|london|londra)\b/i;
+  const FEMALE_MARKERS = /\b(alice|federica|paola|chiara|giulia|elisa|emma|silvia|francesca|sara|martina|anna|sofia|beatrice|martha|kate|serena|nicky|female|donna|femminile)\b/i;
+  const FOREIGN_ACCENT_MARKERS = /\b(daniel|oliver|arthur|ryan|aaron|sam|evan|fred|tom|british|american|uk|us|english|inglese)\b/i;
   const ITALIAN_MALE_MARKERS = /\b(luca|cosimo|giorgio|diego|paolo|matteo|lorenzo|andrea|marcello|riccardo|alessandro|davide|filippo|male|uomo|maschile)\b/i;
 
   function isItalianVoice(voice) {
@@ -190,19 +189,25 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     return FEMALE_MARKERS.test(combined) && !ITALIAN_MALE_MARKERS.test(combined);
   }
 
+  function hasForeignAccentMarkers(voice) {
+    const combined = `${voice.name || ""} ${voice.voiceURI || ""}`;
+    const lang = (voice.lang || "").toLowerCase();
+    return FOREIGN_ACCENT_MARKERS.test(combined) || /^en[-_]/i.test(lang);
+  }
+
   function scoreNaturalItalianVoice(voice) {
     const combined = `${voice.name || ""} ${voice.voiceURI || ""}`;
     const lang = (voice.lang || "").toLowerCase();
     let score = 0;
 
-    if (lang === "it-it" || lang === "it_it") score += 45;
-    else if (lang.startsWith("it")) score += 30;
-    else score -= 50;
+    if (lang === "it-it" || lang === "it_it") score += 60;
+    else if (lang.startsWith("it")) score += 40;
+    else score -= 80;
 
-    if (ITALIAN_MALE_MARKERS.test(combined)) score += 40;
+    if (ITALIAN_MALE_MARKERS.test(combined)) score += 45;
     if (/premium|enhanced|natural/i.test(combined)) score += 15;
-    if (BRITISH_MARKERS.test(combined) || /en[-_](gb|us)/i.test(lang)) score -= 60;
-    if (isLikelyFemaleVoice(voice)) score -= 120;
+    if (hasForeignAccentMarkers(voice)) score -= 120;
+    if (isLikelyFemaleVoice(voice)) score -= 150;
 
     return score;
   }
@@ -244,12 +249,12 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     if (!voices.length) return;
 
     const itVoices = voices.filter(isItalianVoice);
-    const maleItVoices = itVoices.filter(v => !isLikelyFemaleVoice(v));
-    const nonFemaleAny = voices.filter(v => !isLikelyFemaleVoice(v) && !BRITISH_MARKERS.test(`${v.name || ""} ${v.voiceURI || ""}`));
+    const cleanItMaleVoices = itVoices.filter(v => !isLikelyFemaleVoice(v) && !hasForeignAccentMarkers(v));
+    const cleanItVoices = itVoices.filter(v => !hasForeignAccentMarkers(v));
 
-    const pool = maleItVoices.length
-      ? maleItVoices
-      : (itVoices.length ? itVoices : (nonFemaleAny.length ? nonFemaleAny : voices));
+    const pool = cleanItMaleVoices.length
+      ? cleanItMaleVoices
+      : (cleanItVoices.length ? cleanItVoices : (itVoices.length ? itVoices : voices));
 
     availableVoices = [...pool].sort((a, b) => scoreNaturalItalianVoice(b) - scoreNaturalItalianVoice(a));
     populateVoiceSelect(availableVoices);
@@ -283,7 +288,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
       savedVoiceName = match.name;
       try { localStorage.setItem("jarvis_voice_name", savedVoiceName); } catch(e) {}
     }
-    speak(`Voce impostata su ${lockedVoice ? lockedVoice.name : 'italiana predefinita'}, Signor Marco.`);
+    speak(`Voce impostata su ${lockedVoice ? lockedVoice.name : 'italiana'}, Signor Marco.`);
   }
 
   if ('speechSynthesis' in window) {
@@ -323,12 +328,11 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     try {
       speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(spokenText);
-      if (lockedVoice) {
+      if (lockedVoice && isItalianVoice(lockedVoice)) {
         utter.voice = lockedVoice;
-        utter.lang = lockedVoice.lang || 'it-IT';
-      } else {
-        utter.lang = 'it-IT';
       }
+      // Forza sempre la lingua italiana per evitare pronuncia americana
+      utter.lang = 'it-IT';
       utter.pitch = JARVIS_TIMBRE.pitch;
       utter.rate = JARVIS_TIMBRE.rate;
       utter.volume = JARVIS_TIMBRE.volume;
@@ -341,7 +345,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
 
   function greetUser() {
     greeted = true;
-    speak("Salve, Signor Marco. Build 2.4 pronta, con voce italiana naturale e scorrevole. Come posso esserle utile?");
+    speak("Salve, Signor Marco. Build 2.5 pronta, con pronuncia italiana naturale. Come posso esserle utile?");
   }
 
   function quickStatus() {
@@ -430,7 +434,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     apiKey = document.getElementById('apiKeyInput').value.trim();
     try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
     toggleSettings();
-    speak("Chiave API registrata nella Build 2.4, Signor Marco.");
+    speak("Chiave API registrata nella Build 2.5, Signor Marco.");
   }
 </script>
 </body>
