@@ -1,119 +1,403 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>J.A.R.V.I.S. — Tonalità Maschile</title>
-  <style>
-    :root {
-      --cyan: #00f0ff;
-      --cyan-dim: rgba(0, 240, 255, 0.25);
-      --bg: #040b14;
-      --panel: rgba(8, 24, 40, 0.88);
-    }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(circle at center, #0a1f35 0%, var(--bg) 75%);
-      color: var(--cyan);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 18px;
-      text-align: center;
-    }
-    h1 {
-      margin: 6px 0 0;
-      letter-spacing: 5px;
-      font-size: 1.4rem;
-      text-shadow: 0 0 12px var(--cyan);
-    }
-    .sub { font-size: 0.75rem; opacity: 0.72; letter-spacing: 2px; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>J.A.R.V.I.S. MK-VII</title>
+<style>
+  :root {
+    --cyan: #00f0ff;
+    --cyan-dim: rgba(0, 240, 255, 0.25);
+    --blue: #0077ff;
+    --bg: #030914;
+    --panel: rgba(6, 20, 40, 0.82);
+    --warn: #ffaa00;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: radial-gradient(circle at center, #081c38 0%, var(--bg) 75%);
+    color: var(--cyan);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", monospace;
+    height: 100vh; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px; user-select: none;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--cyan-dim); padding-bottom: 10px;
+  }
+  .sys-title { font-size: 15px; font-weight: 700; letter-spacing: 3px; }
+  .sys-sub { font-size: 10px; opacity: 0.75; letter-spacing: 1.5px; }
+  .btn-icon {
+    background: var(--panel); border: 1px solid var(--cyan-dim); color: var(--cyan);
+    padding: 6px 10px; border-radius: 6px; font-size: 12px; letter-spacing: 1px;
+  }
+  .core-wrap {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1;
+  }
+  .reactor {
+    position: relative; width: 200px; height: 200px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .ring { position: absolute; border-radius: 50%; border: 2px solid transparent; }
+  .r1 { width: 200px; height: 200px; border-top-color: var(--cyan); border-bottom-color: var(--cyan); animation: spin 12s linear infinite; }
+  .r2 { width: 164px; height: 164px; border-left-color: var(--blue); border-right-color: var(--cyan); border-style: dashed; animation: spin-rev 8s linear infinite; }
+  .core-center {
+    width: 90px; height: 90px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,240,255,0.45) 0%, rgba(0,119,255,0.15) 70%, transparent 100%);
+    border: 2px solid var(--cyan); box-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .speaking .core-center { animation: pulse-speak 0.45s ease-in-out infinite alternate; box-shadow: 0 0 50px var(--cyan); }
+  .listening .core-center { border-color: var(--warn); box-shadow: 0 0 45px var(--warn); }
+  .status-badge {
+    margin-top: 14px; font-size: 11px; letter-spacing: 3px;
+    padding: 4px 12px; border: 1px solid var(--cyan-dim); border-radius: 20px; background: var(--panel);
+  }
+  .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .t-box { background: var(--panel); border: 1px solid var(--cyan-dim); padding: 8px; border-radius: 8px; text-align: center; }
+  .t-label { font-size: 9px; opacity: 0.7; letter-spacing: 1px; }
+  .t-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .console {
+    background: var(--panel); border: 1px solid var(--cyan-dim); border-radius: 10px;
+    padding: 12px; min-height: 96px; max-height: 150px; overflow-y: auto;
+    margin-bottom: 10px; font-size: 13px; line-height: 1.45; color: #d8fbff;
+  }
+  .console-tag { font-size: 10px; color: var(--cyan); letter-spacing: 1.5px; margin-bottom: 4px; }
+  .quick-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; align-items: center; }
+  .q-btn {
+    flex: 0 0 auto; background: rgba(0, 240, 255, 0.1);
+    border: 1px solid var(--cyan-dim); color: var(--cyan); padding: 7px 11px; border-radius: 16px; font-size: 11px;
+  }
+  select.q-btn { max-width: 170px; outline: none; }
+  .input-bar { display: flex; gap: 8px; }
+  input[type="text"] {
+    flex: 1; background: var(--panel); border: 1px solid var(--cyan-dim);
+    color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 14px; outline: none;
+  }
+  .send-btn { background: var(--cyan); color: #020813; font-weight: 700; border: none; padding: 0 16px; border-radius: 8px; font-size: 13px; }
+  .modal {
+    position: fixed; inset: 0; background: rgba(2, 8, 19, 0.94); z-index: 10;
+    display: none; flex-direction: column; justify-content: center; padding: 24px;
+  }
+  .modal.open { display: flex; }
+  .modal-card { background: #071933; border: 1px solid var(--cyan); border-radius: 12px; padding: 18px; }
+  .modal h3 { font-size: 14px; letter-spacing: 2px; margin-bottom: 10px; }
+  .modal p { font-size: 12px; color: #b8e8f5; margin-bottom: 12px; line-height: 1.4; }
+  .modal input { width: 100%; margin-bottom: 12px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+  @keyframes spin-rev { 100% { transform: rotate(-360deg); } }
+  @keyframes pulse-speak { from { transform: scale(0.95); } to { transform: scale(1.12); } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="sys-title">J.A.R.V.I.S.</div>
+    <div class="sys-sub">BUILD 2.2 // VOCE MASCHILE NATIVA</div>
+  </div>
+  <button class="btn-icon" onclick="toggleSettings()">API KEY</button>
+</header>
 
-    .core-wrap {
-      position: relative;
-      width: 190px;
-      height: 190px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 14px 0;
-    }
-    .ring {
-      position: absolute;
-      border-radius: 50%;
-      border: 2px solid var(--cyan);
-      box-shadow: 0 0 18px var(--cyan-dim), inset 0 0 18px var(--cyan-dim);
-      transition: transform 0.3s ease;
-    }
-    .ring.r1 { width: 190px; height: 190px; border-style: dashed; animation: spin 16s linear infinite; }
-    .ring.r2 { width: 145px; height: 145px; border-width: 3px; animation: spinRev 10s linear infinite; }
-    .core-btn {
-      width: 105px;
-      height: 105px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(0,240,255,0.35), rgba(0,80,110,0.85));
-      border: 2px solid var(--cyan);
-      color: #fff;
-      font-weight: bold;
-      font-size: 0.85rem;
-      letter-spacing: 1px;
-      cursor: pointer;
-      box-shadow: 0 0 25px var(--cyan);
-      z-index: 2;
-      touch-action: manipulation;
-    }
-    .listening .ring.r2 { border-color: #00ff88; box-shadow: 0 0 25px #00ff88; }
-    .speaking .core-btn { transform: scale(1.08); box-shadow: 0 0 40px var(--cyan); }
+<div class="core-wrap">
+  <div class="reactor" id="reactor" onclick="handleCoreTap()">
+    <div class="ring r1"></div>
+    <div class="ring r2"></div>
+    <div class="core-center">
+      <div style="font-size:10px;letter-spacing:2px;">CORE</div>
+      <div style="font-size:16px;font-weight:700;">ONLINE</div>
+    </div>
+  </div>
+  <div class="status-badge" id="statusBadge">TOCCA IL NUCLEO</div>
+</div>
 
-    @keyframes spin { 100% { transform: rotate(360deg); } }
-    @keyframes spinRev { 100% { transform: rotate(-360deg); } }
+<div>
+  <div class="telemetry">
+    <div class="t-box"><div class="t-label">ORA</div><div class="t-val" id="clockVal">--:--</div></div>
+    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.2</div></div>
+    <div class="t-box"><div class="t-label">UTENTE</div><div class="t-val">SIGNOR MARCO</div></div>
+  </div>
 
-    .hud-box {
-      width: 100%;
-      max-width: 440px;
-      background: var(--panel);
-      border: 1px solid var(--cyan-dim);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 0.9rem;
-      line-height: 1.42;
-      min-height: 100px;
-      max-height: 190px;
-      overflow-y: auto;
-      text-align: left;
+  <div class="console">
+    <div class="console-tag">LOG VOCALE // J.A.R.V.I.S.</div>
+    <div id="outputText">Build 2.2 pronta, Signor Marco. Sintesi vocale maschile nativa attiva.</div>
+  </div>
+
+  <div class="quick-row">
+    <button class="q-btn" onclick="greetUser()">Salve, Signor Marco</button>
+    <button class="q-btn" onclick="quickStatus()">Stato Sistemi</button>
+    <select class="q-btn" id="voiceSelect" onchange="onVoiceChange()" aria-label="Seleziona voce maschile">
+      <option value="">Voce maschile auto</option>
+    </select>
+  </div>
+
+  <div class="input-bar">
+    <input type="text" id="cmdInput" placeholder="Comandi al sistema, Signor Marco..." onkeydown="if(event.key==='Enter') sendCommand()">
+    <button class="send-btn" onclick="sendCommand()">INVIA</button>
+  </div>
+</div>
+
+<div class="modal" id="settingsModal">
+  <div class="modal-card">
+    <h3>CONFIGURAZIONE AI GEMINI</h3>
+    <p>Incolli la sua API Key di Google AI Studio (inizia con AIza...).</p>
+    <input type="text" id="apiKeyInput" placeholder="AIzaSy...">
+    <div class="modal-actions">
+      <button class="btn-icon" onclick="toggleSettings()">CHIUDI</button>
+      <button class="send-btn" style="padding:8px 14px;" onclick="saveKey()">SALVA</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let apiKey = "";
+  let savedVoiceName = "";
+  try {
+    apiKey = (localStorage.getItem("jarvis_api_key") || "").trim();
+    savedVoiceName = localStorage.getItem("jarvis_voice_name") || "";
+  } catch(e) {}
+
+  let greeted = false;
+  let preferredVoice = null;
+  let availableVoices = [];
+  let audioUnlocked = false;
+  const chatHistory = [];
+
+  const SYSTEM_PROMPT = `Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark, ora operativo per l'utente che chiami sempre "Signor Marco".
+Adotta un tono calmo, formale, elegante, lucido e sottilmente ironico, all'altezza di un assistente tecnologico di altissimo livello, senza mai risultare sdolcinato o invadente.
+Rispondi sempre in italiano naturale, chiaro e concreto: vai dritto al punto, dai spiegazioni pratiche e passaggi ordinati quando serve, e calibra la lunghezza in base alla domanda (breve per saluti o risposte rapide, più articolata e utile quando ti viene chiesta un'analisi o una guida).
+Non usare asterischi, cancelletti o formattazione markdown pesante perché il testo viene letto anche ad alta voce. Se ti vengono chiesti dati in tempo reale che non hai (come il meteo esatto del momento), chiariscilo con eleganza e praticità.`;
+
+  const FEMALE_MARKERS = /\b(alice|federica|paola|chiara|giulia|elisa|emma|silvia|francesca|sara|martina|anna|sofia|beatrice|martha|kate|serena|female|donna|femminile)\b/i;
+  const MALE_MARKERS = /\b(luca|cosimo|giorgio|diego|paolo|matteo|lorenzo|andrea|marcello|riccardo|alessandro|davide|filippo|daniel|oliver|arthur|ryan|male|uomo|maschile)\b/i;
+
+  function isLikelyFemaleVoice(voice) {
+    const combined = `${voice.name || ""} ${voice.voiceURI || ""}`;
+    return FEMALE_MARKERS.test(combined) && !MALE_MARKERS.test(combined);
+  }
+
+  function scoreMaleVoice(voice) {
+    const combined = `${voice.name || ""} ${voice.voiceURI || ""}`;
+    const lang = (voice.lang || "").toLowerCase();
+    let score = 0;
+
+    if (lang === "it-it" || lang === "it_it") score += 25;
+    else if (lang.startsWith("it")) score += 15;
+
+    if (MALE_MARKERS.test(combined)) score += 45;
+    if (/enhanced|premium|natural|neural/i.test(combined)) score += 10;
+    if (isLikelyFemaleVoice(voice)) score -= 100;
+
+    return score;
+  }
+
+  function unlockSpeechSynthesis() {
+    if (!('speechSynthesis' in window) || audioUnlocked) return;
+    try {
+      const warmup = new SpeechSynthesisUtterance(" ");
+      warmup.volume = 0;
+      warmup.lang = "it-IT";
+      speechSynthesis.speak(warmup);
+      audioUnlocked = true;
+    } catch(e) {}
+  }
+
+  function populateVoiceSelect(voices) {
+    const sel = document.getElementById('voiceSelect');
+    if (!sel) return;
+    const prevVal = savedVoiceName || sel.value;
+    sel.innerHTML = '<option value="">Voce maschile auto</option>';
+
+    voices.forEach((v) => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      const tag = isLikelyFemaleVoice(v) ? " (non maschile)" : " (maschile)";
+      opt.textContent = `${v.name}${tag}`;
+      sel.appendChild(opt);
+    });
+
+    if (prevVal && voices.some(v => v.name === prevVal)) {
+      sel.value = prevVal;
     }
-    .status-bar {
-      font-size: 0.78rem;
-      color: #7ef9ff;
-      margin-bottom: 6px;
-      text-transform: uppercase;
+  }
+
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = speechSynthesis.getVoices() || [];
+    if (!voices.length) return;
+
+    const itVoices = voices.filter(v => (v.lang || "").toLowerCase().startsWith('it'));
+    const maleItVoices = itVoices.filter(v => !isLikelyFemaleVoice(v));
+    const maleAnyVoices = voices.filter(v => !isLikelyFemaleVoice(v));
+
+    const pool = maleItVoices.length
+      ? maleItVoices
+      : (maleAnyVoices.length ? maleAnyVoices : (itVoices.length ? itVoices : voices));
+
+    availableVoices = [...pool].sort((a, b) => scoreMaleVoice(b) - scoreMaleVoice(a));
+    populateVoiceSelect(availableVoices);
+
+    if (savedVoiceName) {
+      const manualMatch = availableVoices.find(v => v.name === savedVoiceName);
+      if (manualMatch) {
+        preferredVoice = manualMatch;
+        return;
+      }
+    }
+    preferredVoice = availableVoices[0] || null;
+  }
+
+  function onVoiceChange() {
+    unlockSpeechSynthesis();
+    const sel = document.getElementById('voiceSelect');
+    savedVoiceName = sel ? sel.value : "";
+    try { localStorage.setItem("jarvis_voice_name", savedVoiceName); } catch(e) {}
+    loadVoices();
+    speak(`Voce maschile impostata su ${preferredVoice ? preferredVoice.name : 'automatica'}, Signor Marco.`);
+  }
+
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function updateClock() {
+    document.getElementById('clockVal').textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  }
+  setInterval(updateClock, 1000); updateClock();
+
+  function setStatus(txt, mode) {
+    document.getElementById('statusBadge').textContent = txt;
+    const r = document.getElementById('reactor');
+    r.classList.remove('speaking', 'listening');
+    if (mode) r.classList.add(mode);
+  }
+
+  function prepareSpeechText(raw) {
+    return raw
+      .replace(/[*#_`~]/g, '')
+      .replace(/\s*([.;:!?])\s*/g, '$1 ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function speak(text) {
+    unlockSpeechSynthesis();
+    loadVoices();
+    const spokenText = prepareSpeechText(text);
+    const el = document.getElementById('outputText');
+    el.textContent = spokenText;
+    el.scrollTop = el.scrollHeight;
+    if (!('speechSynthesis' in window)) { setStatus('PRONTO', ''); return; }
+    try {
+      speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(spokenText);
+      if (preferredVoice) utter.voice = preferredVoice;
+      utter.lang = 'it-IT';
+      utter.pitch = 0.72;
+      utter.rate = 0.90;
+      utter.volume = 1.0;
+      utter.onstart = () => setStatus('IN RISPOSTA', 'speaking');
+      utter.onend = () => setStatus('PRONTO', '');
+      utter.onerror = () => setStatus('PRONTO', '');
+      speechSynthesis.speak(utter);
+    } catch (e) { setStatus('PRONTO', ''); }
+  }
+
+  function greetUser() {
+    greeted = true;
+    speak("Salve, Signor Marco. Build 2.2 operativa e allineata. Come posso esserle utile oggi?");
+  }
+
+  function quickStatus() {
+    const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    speak(`Sono le ${ora}, Signor Marco. Modulo cognitivo attivo e chiave API ${apiKey ? 'regolarmente configurata' : 'assente'}.`);
+  }
+
+  function handleCoreTap() {
+    unlockSpeechSynthesis();
+    if (!greeted) greetUser();
+    else startVoice();
+  }
+
+  function startVoice() {
+    unlockSpeechSynthesis();
+    loadVoices();
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) { document.getElementById('cmdInput').focus(); return; }
+    const rec = new SpeechRec(); rec.lang = 'it-IT'; rec.interimResults = false;
+    rec.onstart = () => setStatus('IN ASCOLTO...', 'listening');
+    rec.onresult = (e) => { document.getElementById('cmdInput').value = e.results[0][0].transcript; sendCommand(); };
+    rec.onerror = () => { setStatus('PRONTO', ''); document.getElementById('cmdInput').focus(); };
+    rec.start();
+  }
+
+  async function callGemini(model, contentsPayload) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        generationConfig: { temperature: 0.7, maxOutputTokens: 450 },
+        contents: contentsPayload
+      })
+    });
+    let data = {};
+    try { data = await res.json(); } catch(e) {}
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  async function sendCommand() {
+    unlockSpeechSynthesis();
+    loadVoices();
+    const input = document.getElementById('cmdInput');
+    const q = input.value.trim();
+    if (!q) return;
+    input.value = '';
+    setStatus('ELABORAZIONE...', 'speaking');
+
+    if (!apiKey) {
+      speak("Nessuna chiave API salvata, Signor Marco. La inserisca dal pulsante in alto a destra.");
+      return;
     }
 
-    .controls {
-      width: 100%;
-      max-width: 440px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      background: var(--panel);
-      border: 1px solid var(--cyan-dim);
-      border-radius: 12px;
-      padding: 12px;
+    const turnsToSend = [...chatHistory.slice(-8), { role: 'user', parts: [{ text: q }] }];
+
+    try {
+      const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"];
+      const errors = [];
+      for (const m of models) {
+        const r = await callGemini(m, turnsToSend);
+        if (r.ok && r.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+          const cleanReply = prepareSpeechText(r.data.candidates[0].content.parts[0].text);
+          chatHistory.push({ role: 'user', parts: [{ text: q }] });
+          chatHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
+          speak(cleanReply);
+          return;
+        }
+        const detail = r.data?.error?.message || `HTTP ${r.status}`;
+        errors.push(`${m}: ${detail}`);
+        if (r.status === 400 || r.status === 401 || r.status === 403) break;
+      }
+      speak(`Anomalia API rilevata, Signor Marco: ${errors.join(' | ')}`);
+    } catch (err) {
+      speak(`Errore di rete, Signor Marco: ${err.message}`);
     }
-    .row { display: flex; gap: 8px; }
-    select, input {
-      flex: 1;
-      background: #03101d;
-      border: 1px solid var(--cyan);
-      color: var(--cyan);
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-    }
-    button.small {
-      background: rgba(0, 240, 255, 0.15);
-      border: 1px solid var(--cyan);
-      color:
+  }
+
+  function toggleSettings() {
+    const m = document.getElementById('settingsModal');
+    document.getElementById('apiKeyInput').value = apiKey;
+    m.classList.toggle('open');
+  }
+
+  function saveKey() {
+    apiKey = document.getElementById('apiKeyInput').value.trim();
+    try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
+    toggleSettings();
+    speak("Chiave API registrata nella Build 2.2, Signor Marco.");
+  }
+</script>
+</body>
+</html>
