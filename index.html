@@ -96,7 +96,7 @@
 <header>
   <div>
     <div class="sys-title">J.A.R.V.I.S.</div>
-    <div class="sys-sub">BUILD 2.3 // STABILITÀ VOCALE</div>
+    <div class="sys-sub">BUILD 2.4 // RISPOSTA RAPIDA</div>
   </div>
   <div class="header-actions">
     <button class="btn-icon" onclick="resetAudioEngine()">STOP</button>
@@ -119,13 +119,13 @@
 <div>
   <div class="telemetry">
     <div class="t-box"><div class="t-label">ORA</div><div class="t-val" id="clockVal">--:--</div></div>
-    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.3</div></div>
+    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.4</div></div>
     <div class="t-box"><div class="t-label">UTENTE</div><div class="t-val">SIGNOR MARCO</div></div>
   </div>
 
   <div class="console">
     <div class="console-tag">LOG VOCALE // J.A.R.V.I.S.</div>
-    <div id="outputText">Build 2.3 pronta, Signor Marco. Microfono e sintesi protetti da watchdog.</div>
+    <div id="outputText">Build 2.4 pronta, Signor Marco. Sintesi accelerata attiva.</div>
   </div>
 
   <div class="quick-row">
@@ -173,8 +173,7 @@
   const chatHistory = [];
 
   const SYSTEM_PROMPT = `Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark, ora operativo per l'utente che chiami sempre "Signor Marco".
-Adotta un tono calmo, formale, elegante, lucido e sottilmente ironico, all'altezza di un assistente tecnologico di altissimo livello.
-Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, cancelletti o markdown pesante perché il testo viene letto ad alta voce.`;
+Tono calmo, formale, elegante e sottilmente ironico. Rispondi in italiano breve, diretto e pronto per la lettura vocale (massimo 2-3 frasi concise, senza asterischi o markdown).`;
 
   function scoreItalianVoice(voice) {
     const name = (voice.name || "").toLowerCase();
@@ -218,17 +217,17 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
     preferredVoice = availableVoices[0] || null;
   }
 
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
   function onVoiceChange() {
     const sel = document.getElementById('voiceSelect');
     savedVoiceName = sel ? sel.value : "";
     try { localStorage.setItem("jarvis_voice_name", savedVoiceName); } catch(e) {}
     loadVoices();
-    speak(`Voce impostata su ${preferredVoice ? preferredVoice.name : 'automatica'}, Signor Marco.`);
-  }
-
-  if ('speechSynthesis' in window) {
-    loadVoices();
-    speechSynthesis.onvoiceschanged = loadVoices;
+    speak(`Voce ${preferredVoice ? preferredVoice.name : 'automatica'}, Signor Marco.`);
   }
 
   function updateClock() {
@@ -262,12 +261,12 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
   }
 
   function prepareSpeechText(raw) {
-    return raw.replace(/[*#_`~]/g, '').replace(/\s*([.;:!?])\s*/g, '$1 ').replace(/\s+/g, ' ').trim();
+    return raw.replace(/[*#_`~]/g, '').replace(/\s+/g, ' ').trim();
   }
 
   function speak(text) {
     clearWatchdogs();
-    loadVoices();
+    if (!preferredVoice) loadVoices();
     const spokenText = prepareSpeechText(text);
     const el = document.getElementById('outputText');
     el.textContent = spokenText;
@@ -275,12 +274,12 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
 
     if (!('speechSynthesis' in window)) { setStatus('PRONTO', ''); return; }
     try {
-      speechSynthesis.cancel();
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(spokenText);
       if (preferredVoice) utter.voice = preferredVoice;
       utter.lang = 'it-IT';
-      utter.pitch = 0.72;
-      utter.rate = 0.90;
+      utter.pitch = 0.76;
+      utter.rate = 1.12;
       utter.volume = 1.0;
 
       const finish = () => {
@@ -292,7 +291,7 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
       utter.onend = finish;
       utter.onerror = finish;
 
-      speakWatchdog = setTimeout(finish, Math.max(4000, spokenText.length * 90));
+      speakWatchdog = setTimeout(finish, Math.max(2500, spokenText.length * 60));
       speechSynthesis.speak(utter);
     } catch (e) {
       setStatus('PRONTO', '');
@@ -301,12 +300,12 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
 
   function greetUser() {
     greeted = true;
-    speak("Salve, Signor Marco. Build 2.3 operativa e allineata.");
+    speak("Salve, Signor Marco. Pronto.");
   }
 
   function quickStatus() {
     const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    speak(`Sono le ${ora}, Signor Marco. Chiave API ${apiKey ? 'presente' : 'assente'}.`);
+    speak(`Ore ${ora}, Signor Marco. API ${apiKey ? 'attiva' : 'assente'}.`);
   }
 
   function handleCoreTap() {
@@ -318,11 +317,7 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
   function startVoice() {
     resetAudioEngine();
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      speak("Riconoscimento vocale non supportato in questo contesto, Signor Marco. Usi la tastiera.");
-      document.getElementById('cmdInput').focus();
-      return;
-    }
+    if (!SpeechRec) { document.getElementById('cmdInput').focus(); return; }
 
     try {
       const rec = new SpeechRec();
@@ -333,10 +328,7 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
 
       rec.onstart = () => {
         setStatus('IN ASCOLTO...', 'listening');
-        recWatchdog = setTimeout(() => {
-          resetAudioEngine();
-          speak("Ascolto scaduto, Signor Marco. Ripeta il comando o scriva qui sotto.");
-        }, 8000);
+        recWatchdog = setTimeout(() => { resetAudioEngine(); }, 7000);
       };
 
       rec.onresult = (e) => {
@@ -350,16 +342,10 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
         }
       };
 
-      rec.onerror = (e) => {
+      rec.onerror = () => {
         clearWatchdogs();
         activeRec = null;
         setStatus('PRONTO', '');
-        const code = e?.error || 'errore';
-        if (code === 'not-allowed' || code === 'service-not-allowed') {
-          speak("Microfono bloccato da iOS o dalla modalità Home, Signor Marco. Apra in Safari o controlli i permessi.");
-        } else if (code !== 'aborted') {
-          speak(`Microfono interrotto (${code}), Signor Marco.`);
-        }
       };
 
       rec.onend = () => {
@@ -371,11 +357,10 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
       rec.start();
     } catch (err) {
       resetAudioEngine();
-      document.getElementById('cmdInput').focus();
     }
   }
 
-  async function fetchWithTimeout(url, options, timeoutMs = 12000) {
+  async function fetchWithTimeout(url, options, timeoutMs = 8000) {
     const ctrl = new AbortController();
     const id = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
@@ -393,11 +378,11 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          generationConfig: { temperature: 0.7, maxOutputTokens: 450 },
+          generationConfig: { temperature: 0.65, maxOutputTokens: 220 },
           contents: contentsPayload
         })
       },
-      12000
+      8000
     );
     let data = {};
     try { data = await res.json(); } catch(e) {}
@@ -412,17 +397,17 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
     input.value = '';
 
     if (!apiKey) {
-      speak("Nessuna chiave API salvata, Signor Marco. La inserisca dal pulsante in alto a destra.");
+      speak("Inserisca la chiave API in alto a destra, Signor Marco.");
       return;
     }
 
     isBusy = true;
     setStatus('ELABORAZIONE...', 'speaking');
-    const turnsToSend = [...chatHistory.slice(-8), { role: 'user', parts: [{ text: q }] }];
+    const turnsToSend = [...chatHistory.slice(-4), { role: 'user', parts: [{ text: q }] }];
 
     try {
-      const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"];
-      const errors = [];
+      const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
+      let lastErr = "";
       for (const m of models) {
         const r = await callGemini(m, turnsToSend);
         if (r.ok && r.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
@@ -433,15 +418,14 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
           speak(cleanReply);
           return;
         }
-        errors.push(`${m}: ${r.data?.error?.message || `HTTP ${r.status}`}`);
+        lastErr = r.data?.error?.message || `HTTP ${r.status}`;
         if (r.status === 400 || r.status === 401 || r.status === 403) break;
       }
       isBusy = false;
-      speak(`Anomalia API rilevata, Signor Marco: ${errors.join(' | ')}`);
+      speak(`Errore API: ${lastErr}`);
     } catch (err) {
       isBusy = false;
-      const msg = err?.name === 'AbortError' ? 'timeout di risposta' : err.message;
-      speak(`Errore di rete, Signor Marco: ${msg}`);
+      speak(err?.name === 'AbortError' ? "Timeout di risposta, Signor Marco." : `Errore rete: ${err.message}`);
     }
   }
 
@@ -455,7 +439,7 @@ Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, c
     apiKey = document.getElementById('apiKeyInput').value.trim();
     try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
     toggleSettings();
-    speak("Chiave API registrata nella Build 2.3, Signor Marco.");
+    speak("Chiave salvata, Signor Marco.");
   }
 </script>
 </body>
