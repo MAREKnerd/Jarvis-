@@ -95,7 +95,7 @@
 <header>
   <div>
     <div class="sys-title">J.A.R.V.I.S.</div>
-    <div class="sys-sub">BUILD 2.2.1 // DIAGNOSTICA API</div>
+    <div class="sys-sub">BUILD 2.2 // DIAGNOSTICA API</div>
   </div>
   <button class="btn-icon" onclick="toggleSettings()">API KEY</button>
 </header>
@@ -115,13 +115,13 @@
 <div>
   <div class="telemetry">
     <div class="t-box"><div class="t-label">ORA</div><div class="t-val" id="clockVal">--:--</div></div>
-    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.2.1</div></div>
+    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.2</div></div>
     <div class="t-box"><div class="t-label">UTENTE</div><div class="t-val">SIGNOR MARCO</div></div>
   </div>
 
   <div class="console">
     <div class="console-tag">LOG VOCALE // J.A.R.V.I.S.</div>
-    <div id="outputText">Build 2.2.1 pronta, Signor Marco. Diagnostica API estesa attiva.</div>
+    <div id="outputText">Build 2.2 pronta, Signor Marco. Diagnostica API estesa attiva.</div>
   </div>
 
   <div class="quick-row">
@@ -161,25 +161,12 @@
   let greeted = false;
   let preferredVoice = null;
   let availableVoices = [];
-  let audioUnlocked = false;
-  let activeRec = null;
   const chatHistory = [];
 
   const SYSTEM_PROMPT = `Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark, ora operativo per l'utente che chiami sempre "Signor Marco".
 Adotta un tono calmo, formale, elegante, lucido e sottilmente ironico, all'altezza di un assistente tecnologico di altissimo livello, senza mai risultare sdolcinato o invadente.
 Rispondi sempre in italiano naturale, chiaro e concreto: vai dritto al punto, dai spiegazioni pratiche e passaggi ordinati quando serve, e calibra la lunghezza in base alla domanda (breve per saluti o risposte rapide, più articolata e utile quando ti viene chiesta un'analisi o una guida).
 Non usare asterischi, cancelletti o formattazione markdown pesante perché il testo viene letto anche ad alta voce. Se ti vengono chiesti dati in tempo reale che non hai (come il meteo esatto del momento), chiariscilo con eleganza e praticità.`;
-
-  function unlockAudio() {
-    if (!('speechSynthesis' in window) || audioUnlocked) return;
-    try {
-      const warmup = new SpeechSynthesisUtterance(" ");
-      warmup.volume = 0;
-      warmup.lang = "it-IT";
-      speechSynthesis.speak(warmup);
-      audioUnlocked = true;
-    } catch(e) {}
-  }
 
   function scoreItalianVoice(voice) {
     const name = (voice.name || "").toLowerCase();
@@ -236,7 +223,6 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
   }
 
   function onVoiceChange() {
-    unlockAudio();
     const sel = document.getElementById('voiceSelect');
     savedVoiceName = sel ? sel.value : "";
     try { localStorage.setItem("jarvis_voice_name", savedVoiceName); } catch(e) {}
@@ -262,7 +248,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
   }
 
   function prepareSpeechText(raw) {
-    return String(raw || '')
+    return raw
       .replace(/[*#_`~]/g, '')
       .replace(/\s*([.;:!?])\s*/g, '$1 ')
       .replace(/\s+/g, ' ')
@@ -270,7 +256,6 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
   }
 
   function speak(text) {
-    unlockAudio();
     loadVoices();
     const spokenText = prepareSpeechText(text);
     const el = document.getElementById('outputText');
@@ -294,7 +279,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
 
   function greetUser() {
     greeted = true;
-    speak("Salve, Signor Marco. Build 2.2.1 operativa e allineata. Come posso esserle utile oggi?");
+    speak("Salve, Signor Marco. Build 2.2 operativa e allineata. Come posso esserle utile oggi?");
   }
 
   function quickStatus() {
@@ -302,68 +287,17 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     speak(`Sono le ${ora}, Signor Marco. Modulo cognitivo attivo e chiave API ${apiKey ? 'regolarmente configurata' : 'assente'}.`);
   }
 
-  function handleCoreTap() {
-    unlockAudio();
-    if (!greeted) greetUser();
-    else startVoice();
-  }
+  function handleCoreTap() { if (!greeted) greetUser(); else startVoice(); }
 
-  async function requestMicPermissionIfNeeded() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return true;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(t => t.stop());
-      return true;
-    } catch (err) {
-      setStatus('MIC NEGATO', '');
-      speak("Accesso al microfono non consentito, Signor Marco. Verifichi i permessi di Safari per questo sito.");
-      return false;
-    }
-  }
-
-  async function startVoice() {
-    unlockAudio();
+  function startVoice() {
     loadVoices();
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) { document.getElementById('cmdInput').focus(); return; }
-
-    const okMic = await requestMicPermissionIfNeeded();
-    if (!okMic) return;
-
-    if (activeRec) {
-      try { activeRec.abort(); } catch(e) {}
-      activeRec = null;
-    }
-
-    const rec = new SpeechRec();
-    activeRec = rec;
-    rec.lang = 'it-IT';
-    rec.interimResults = false;
+    const rec = new SpeechRec(); rec.lang = 'it-IT'; rec.interimResults = false;
     rec.onstart = () => setStatus('IN ASCOLTO...', 'listening');
-    rec.onresult = (e) => {
-      const transcript = (e.results?.[0]?.[0]?.transcript || "").trim();
-      if (transcript) {
-        document.getElementById('cmdInput').value = transcript;
-        sendCommand();
-      } else {
-        setStatus('PRONTO', '');
-      }
-    };
-    rec.onerror = (e) => {
-      activeRec = null;
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        setStatus('MIC NEGATO', '');
-      } else {
-        setStatus('PRONTO', '');
-      }
-    };
-    rec.onend = () => {
-      activeRec = null;
-      if (document.getElementById('statusBadge').textContent === 'IN ASCOLTO...') {
-        setStatus('PRONTO', '');
-      }
-    };
-    try { rec.start(); } catch(e) { setStatus('PRONTO', ''); }
+    rec.onresult = (e) => { document.getElementById('cmdInput').value = e.results[0][0].transcript; sendCommand(); };
+    rec.onerror = () => { setStatus('PRONTO', ''); document.getElementById('cmdInput').focus(); };
+    rec.start();
   }
 
   async function callGemini(model, contentsPayload) {
@@ -382,7 +316,6 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
   }
 
   async function sendCommand() {
-    unlockAudio();
     loadVoices();
     const input = document.getElementById('cmdInput');
     const q = input.value.trim();
@@ -398,13 +331,12 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     const turnsToSend = [...chatHistory.slice(-8), { role: 'user', parts: [{ text: q }] }];
 
     try {
-      const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+      const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"];
       const errors = [];
       for (const m of models) {
         const r = await callGemini(m, turnsToSend);
-        const reply = r.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (r.ok && reply) {
-          const cleanReply = prepareSpeechText(reply);
+        if (r.ok && r.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+          const cleanReply = prepareSpeechText(r.data.candidates[0].content.parts[0].text);
           chatHistory.push({ role: 'user', parts: [{ text: q }] });
           chatHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
           speak(cleanReply);
@@ -430,7 +362,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     apiKey = document.getElementById('apiKeyInput').value.trim();
     try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
     toggleSettings();
-    speak("Chiave API registrata nella Build 2.2.1, Signor Marco.");
+    speak("Chiave API registrata nella Build 2.2, Signor Marco.");
   }
 </script>
 </body>
