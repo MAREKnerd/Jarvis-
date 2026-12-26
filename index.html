@@ -28,6 +28,7 @@
   }
   .sys-title { font-size: 15px; font-weight: 700; letter-spacing: 3px; }
   .sys-sub { font-size: 10px; opacity: 0.75; letter-spacing: 1.5px; }
+  .header-actions { display: flex; gap: 6px; }
   .btn-icon {
     background: var(--panel); border: 1px solid var(--cyan-dim); color: var(--cyan);
     padding: 6px 10px; border-radius: 6px; font-size: 12px; letter-spacing: 1px;
@@ -95,9 +96,12 @@
 <header>
   <div>
     <div class="sys-title">J.A.R.V.I.S.</div>
-    <div class="sys-sub">BUILD 2.2 // DIAGNOSTICA API</div>
+    <div class="sys-sub">BUILD 2.3 // STABILITÀ VOCALE</div>
   </div>
-  <button class="btn-icon" onclick="toggleSettings()">API KEY</button>
+  <div class="header-actions">
+    <button class="btn-icon" onclick="resetAudioEngine()">STOP</button>
+    <button class="btn-icon" onclick="toggleSettings()">API KEY</button>
+  </div>
 </header>
 
 <div class="core-wrap">
@@ -109,24 +113,25 @@
       <div style="font-size:16px;font-weight:700;">ONLINE</div>
     </div>
   </div>
-  <div class="status-badge" id="statusBadge">TOCCA IL NUCLEO</div>
+  <div class="status-badge" id="statusBadge">PRONTO</div>
 </div>
 
 <div>
   <div class="telemetry">
     <div class="t-box"><div class="t-label">ORA</div><div class="t-val" id="clockVal">--:--</div></div>
-    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.2</div></div>
+    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.3</div></div>
     <div class="t-box"><div class="t-label">UTENTE</div><div class="t-val">SIGNOR MARCO</div></div>
   </div>
 
   <div class="console">
     <div class="console-tag">LOG VOCALE // J.A.R.V.I.S.</div>
-    <div id="outputText">Build 2.2 pronta, Signor Marco. Diagnostica API estesa attiva.</div>
+    <div id="outputText">Build 2.3 pronta, Signor Marco. Microfono e sintesi protetti da watchdog.</div>
   </div>
 
   <div class="quick-row">
     <button class="q-btn" onclick="greetUser()">Salve, Signor Marco</button>
     <button class="q-btn" onclick="quickStatus()">Stato Sistemi</button>
+    <button class="q-btn" onclick="startVoice()">Mic</button>
     <select class="q-btn" id="voiceSelect" onchange="onVoiceChange()" aria-label="Seleziona voce">
       <option value="">Voce auto</option>
     </select>
@@ -159,29 +164,29 @@
   } catch(e) {}
 
   let greeted = false;
+  let isBusy = false;
+  let activeRec = null;
+  let recWatchdog = null;
+  let speakWatchdog = null;
   let preferredVoice = null;
   let availableVoices = [];
   const chatHistory = [];
 
   const SYSTEM_PROMPT = `Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark, ora operativo per l'utente che chiami sempre "Signor Marco".
-Adotta un tono calmo, formale, elegante, lucido e sottilmente ironico, all'altezza di un assistente tecnologico di altissimo livello, senza mai risultare sdolcinato o invadente.
-Rispondi sempre in italiano naturale, chiaro e concreto: vai dritto al punto, dai spiegazioni pratiche e passaggi ordinati quando serve, e calibra la lunghezza in base alla domanda (breve per saluti o risposte rapide, più articolata e utile quando ti viene chiesta un'analisi o una guida).
-Non usare asterischi, cancelletti o formattazione markdown pesante perché il testo viene letto anche ad alta voce. Se ti vengono chiesti dati in tempo reale che non hai (come il meteo esatto del momento), chiariscilo con eleganza e praticità.`;
+Adotta un tono calmo, formale, elegante, lucido e sottilmente ironico, all'altezza di un assistente tecnologico di altissimo livello.
+Rispondi sempre in italiano naturale, chiaro e concreto. Non usare asterischi, cancelletti o markdown pesante perché il testo viene letto ad alta voce.`;
 
   function scoreItalianVoice(voice) {
     const name = (voice.name || "").toLowerCase();
     const uri = (voice.voiceURI || "").toLowerCase();
     const combined = `${name} ${uri}`;
     let score = 0;
-
     if (/it[-_]?it/i.test(voice.lang || "")) score += 20;
     else if ((voice.lang || "").toLowerCase().startsWith("it")) score += 10;
-
     if (/luca|cosimo|giorgio|diego|paolo|matteo|lorenzo|andrea|marcello|riccardo/i.test(combined)) score += 35;
     if (/\bmale\b|uomo|maschile/i.test(combined)) score += 20;
     if (/enhanced|premium|natural|neural/i.test(combined)) score += 10;
     if (/alice|federica|paola|chiara|giulia|elisa|emma|silvia|francesca|female/i.test(combined)) score -= 40;
-
     return score;
   }
 
@@ -190,34 +195,25 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     if (!sel) return;
     const prevVal = savedVoiceName || sel.value;
     sel.innerHTML = '<option value="">Voce auto</option>';
-
     voices.forEach((v) => {
       const opt = document.createElement('option');
       opt.value = v.name;
       opt.textContent = `${v.name} (${v.lang || 'it'})`;
       sel.appendChild(opt);
     });
-
-    if (prevVal && voices.some(v => v.name === prevVal)) {
-      sel.value = prevVal;
-    }
+    if (prevVal && voices.some(v => v.name === prevVal)) sel.value = prevVal;
   }
 
   function loadVoices() {
     if (!('speechSynthesis' in window)) return;
     const voices = speechSynthesis.getVoices() || [];
     if (!voices.length) return;
-
     const itVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('it'));
     availableVoices = (itVoices.length ? itVoices : voices).sort((a, b) => scoreItalianVoice(b) - scoreItalianVoice(a));
     populateVoiceSelect(availableVoices);
-
     if (savedVoiceName) {
       const manualMatch = availableVoices.find(v => v.name === savedVoiceName);
-      if (manualMatch) {
-        preferredVoice = manualMatch;
-        return;
-      }
+      if (manualMatch) { preferredVoice = manualMatch; return; }
     }
     preferredVoice = availableVoices[0] || null;
   }
@@ -247,20 +243,36 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     if (mode) r.classList.add(mode);
   }
 
+  function clearWatchdogs() {
+    if (recWatchdog) { clearTimeout(recWatchdog); recWatchdog = null; }
+    if (speakWatchdog) { clearTimeout(speakWatchdog); speakWatchdog = null; }
+  }
+
+  function resetAudioEngine() {
+    clearWatchdogs();
+    if (activeRec) {
+      try { activeRec.abort(); } catch(e) {}
+      activeRec = null;
+    }
+    if ('speechSynthesis' in window) {
+      try { speechSynthesis.cancel(); } catch(e) {}
+    }
+    isBusy = false;
+    setStatus('PRONTO', '');
+  }
+
   function prepareSpeechText(raw) {
-    return raw
-      .replace(/[*#_`~]/g, '')
-      .replace(/\s*([.;:!?])\s*/g, '$1 ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    return raw.replace(/[*#_`~]/g, '').replace(/\s*([.;:!?])\s*/g, '$1 ').replace(/\s+/g, ' ').trim();
   }
 
   function speak(text) {
+    clearWatchdogs();
     loadVoices();
     const spokenText = prepareSpeechText(text);
     const el = document.getElementById('outputText');
     el.textContent = spokenText;
     el.scrollTop = el.scrollHeight;
+
     if (!('speechSynthesis' in window)) { setStatus('PRONTO', ''); return; }
     try {
       speechSynthesis.cancel();
@@ -270,64 +282,142 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
       utter.pitch = 0.72;
       utter.rate = 0.90;
       utter.volume = 1.0;
+
+      const finish = () => {
+        clearWatchdogs();
+        setStatus('PRONTO', '');
+      };
+
       utter.onstart = () => setStatus('IN RISPOSTA', 'speaking');
-      utter.onend = () => setStatus('PRONTO', '');
-      utter.onerror = () => setStatus('PRONTO', '');
+      utter.onend = finish;
+      utter.onerror = finish;
+
+      speakWatchdog = setTimeout(finish, Math.max(4000, spokenText.length * 90));
       speechSynthesis.speak(utter);
-    } catch (e) { setStatus('PRONTO', ''); }
+    } catch (e) {
+      setStatus('PRONTO', '');
+    }
   }
 
   function greetUser() {
     greeted = true;
-    speak("Salve, Signor Marco. Build 2.2 operativa e allineata. Come posso esserle utile oggi?");
+    speak("Salve, Signor Marco. Build 2.3 operativa e allineata.");
   }
 
   function quickStatus() {
     const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    speak(`Sono le ${ora}, Signor Marco. Modulo cognitivo attivo e chiave API ${apiKey ? 'regolarmente configurata' : 'assente'}.`);
+    speak(`Sono le ${ora}, Signor Marco. Chiave API ${apiKey ? 'presente' : 'assente'}.`);
   }
 
-  function handleCoreTap() { if (!greeted) greetUser(); else startVoice(); }
+  function handleCoreTap() {
+    if (isBusy) { resetAudioEngine(); return; }
+    if (!greeted) greetUser();
+    else startVoice();
+  }
 
   function startVoice() {
-    loadVoices();
+    resetAudioEngine();
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) { document.getElementById('cmdInput').focus(); return; }
-    const rec = new SpeechRec(); rec.lang = 'it-IT'; rec.interimResults = false;
-    rec.onstart = () => setStatus('IN ASCOLTO...', 'listening');
-    rec.onresult = (e) => { document.getElementById('cmdInput').value = e.results[0][0].transcript; sendCommand(); };
-    rec.onerror = () => { setStatus('PRONTO', ''); document.getElementById('cmdInput').focus(); };
-    rec.start();
+    if (!SpeechRec) {
+      speak("Riconoscimento vocale non supportato in questo contesto, Signor Marco. Usi la tastiera.");
+      document.getElementById('cmdInput').focus();
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      activeRec = rec;
+      rec.lang = 'it-IT';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      rec.onstart = () => {
+        setStatus('IN ASCOLTO...', 'listening');
+        recWatchdog = setTimeout(() => {
+          resetAudioEngine();
+          speak("Ascolto scaduto, Signor Marco. Ripeta il comando o scriva qui sotto.");
+        }, 8000);
+      };
+
+      rec.onresult = (e) => {
+        clearWatchdogs();
+        activeRec = null;
+        const transcript = (e.results?.[0]?.[0]?.transcript || "").trim();
+        setStatus('PRONTO', '');
+        if (transcript) {
+          document.getElementById('cmdInput').value = transcript;
+          sendCommand();
+        }
+      };
+
+      rec.onerror = (e) => {
+        clearWatchdogs();
+        activeRec = null;
+        setStatus('PRONTO', '');
+        const code = e?.error || 'errore';
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          speak("Microfono bloccato da iOS o dalla modalità Home, Signor Marco. Apra in Safari o controlli i permessi.");
+        } else if (code !== 'aborted') {
+          speak(`Microfono interrotto (${code}), Signor Marco.`);
+        }
+      };
+
+      rec.onend = () => {
+        clearWatchdogs();
+        activeRec = null;
+        if (!isBusy) setStatus('PRONTO', '');
+      };
+
+      rec.start();
+    } catch (err) {
+      resetAudioEngine();
+      document.getElementById('cmdInput').focus();
+    }
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs = 12000) {
+    const ctrl = new AbortController();
+    const id = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: ctrl.signal });
+    } finally {
+      clearTimeout(id);
+    }
   }
 
   async function callGemini(model, contentsPayload) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        generationConfig: { temperature: 0.7, maxOutputTokens: 450 },
-        contents: contentsPayload
-      })
-    });
+    const res = await fetchWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          generationConfig: { temperature: 0.7, maxOutputTokens: 450 },
+          contents: contentsPayload
+        })
+      },
+      12000
+    );
     let data = {};
     try { data = await res.json(); } catch(e) {}
     return { ok: res.ok, status: res.status, data };
   }
 
   async function sendCommand() {
-    loadVoices();
+    if (isBusy) return;
     const input = document.getElementById('cmdInput');
     const q = input.value.trim();
     if (!q) return;
     input.value = '';
-    setStatus('ELABORAZIONE...', 'speaking');
 
     if (!apiKey) {
       speak("Nessuna chiave API salvata, Signor Marco. La inserisca dal pulsante in alto a destra.");
       return;
     }
 
+    isBusy = true;
+    setStatus('ELABORAZIONE...', 'speaking');
     const turnsToSend = [...chatHistory.slice(-8), { role: 'user', parts: [{ text: q }] }];
 
     try {
@@ -339,16 +429,19 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
           const cleanReply = prepareSpeechText(r.data.candidates[0].content.parts[0].text);
           chatHistory.push({ role: 'user', parts: [{ text: q }] });
           chatHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
+          isBusy = false;
           speak(cleanReply);
           return;
         }
-        const detail = r.data?.error?.message || `HTTP ${r.status}`;
-        errors.push(`${m}: ${detail}`);
+        errors.push(`${m}: ${r.data?.error?.message || `HTTP ${r.status}`}`);
         if (r.status === 400 || r.status === 401 || r.status === 403) break;
       }
+      isBusy = false;
       speak(`Anomalia API rilevata, Signor Marco: ${errors.join(' | ')}`);
     } catch (err) {
-      speak(`Errore di rete, Signor Marco: ${err.message}`);
+      isBusy = false;
+      const msg = err?.name === 'AbortError' ? 'timeout di risposta' : err.message;
+      speak(`Errore di rete, Signor Marco: ${msg}`);
     }
   }
 
@@ -362,7 +455,7 @@ Non usare asterischi, cancelletti o formattazione markdown pesante perché il te
     apiKey = document.getElementById('apiKeyInput').value.trim();
     try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
     toggleSettings();
-    speak("Chiave API registrata nella Build 2.2, Signor Marco.");
+    speak("Chiave API registrata nella Build 2.3, Signor Marco.");
   }
 </script>
 </body>
