@@ -37,14 +37,14 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1;
   }
   .reactor {
-    position: relative; width: 200px; height: 200px;
+    position: relative; width: 175px; height: 175px;
     display: flex; align-items: center; justify-content: center; cursor: pointer;
   }
   .ring { position: absolute; border-radius: 50%; border: 2px solid transparent; }
-  .r1 { width: 200px; height: 200px; border-top-color: var(--cyan); border-bottom-color: var(--cyan); animation: spin 12s linear infinite; }
-  .r2 { width: 164px; height: 164px; border-left-color: var(--blue); border-right-color: var(--cyan); border-style: dashed; animation: spin-rev 8s linear infinite; }
+  .r1 { width: 175px; height: 175px; border-top-color: var(--cyan); border-bottom-color: var(--cyan); animation: spin 12s linear infinite; }
+  .r2 { width: 142px; height: 142px; border-left-color: var(--blue); border-right-color: var(--cyan); border-style: dashed; animation: spin-rev 8s linear infinite; }
   .core-center {
-    width: 90px; height: 90px; border-radius: 50%;
+    width: 80px; height: 80px; border-radius: 50%;
     background: radial-gradient(circle, rgba(0,240,255,0.45) 0%, rgba(0,119,255,0.15) 70%, transparent 100%);
     border: 2px solid var(--cyan); box-shadow: 0 0 30px rgba(0, 240, 255, 0.5);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -52,31 +52,47 @@
   .speaking .core-center { animation: pulse-speak 0.45s ease-in-out infinite alternate; box-shadow: 0 0 50px var(--cyan); }
   .listening .core-center { border-color: var(--warn); box-shadow: 0 0 45px var(--warn); }
   .status-badge {
-    margin-top: 14px; font-size: 11px; letter-spacing: 3px;
+    margin-top: 10px; font-size: 11px; letter-spacing: 3px;
     padding: 4px 12px; border: 1px solid var(--cyan-dim); border-radius: 20px; background: var(--panel);
   }
-  .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-  .t-box { background: var(--panel); border: 1px solid var(--cyan-dim); padding: 8px; border-radius: 8px; text-align: center; }
+  .telemetry { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+  .t-box { background: var(--panel); border: 1px solid var(--cyan-dim); padding: 7px; border-radius: 8px; text-align: center; }
   .t-label { font-size: 9px; opacity: 0.7; letter-spacing: 1px; }
   .t-val { font-size: 13px; font-weight: 700; margin-top: 2px; }
   .console {
     background: var(--panel); border: 1px solid var(--cyan-dim); border-radius: 10px;
-    padding: 12px; min-height: 96px; max-height: 150px; overflow-y: auto;
-    margin-bottom: 10px; font-size: 13px; line-height: 1.45; color: #d8fbff;
+    padding: 11px; min-height: 82px; max-height: 132px; overflow-y: auto;
+    margin-bottom: 8px; font-size: 13px; line-height: 1.42; color: #d8fbff;
   }
   .console-tag { font-size: 10px; color: var(--cyan); letter-spacing: 1.5px; margin-bottom: 4px; }
+  .media-preview {
+    display: none; align-items: center; gap: 8px;
+    background: rgba(0, 240, 255, 0.09); border: 1px solid var(--cyan-dim);
+    border-radius: 10px; padding: 6px 8px; margin-bottom: 8px; font-size: 11px;
+  }
+  .media-preview.active { display: flex; }
+  .thumbs { display: flex; gap: 4px; }
+  .thumbs img { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid var(--cyan-dim); }
+  .media-meta { flex: 1; min-width: 0; }
+  .media-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .media-sub { font-size: 10px; opacity: 0.75; }
   .quick-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; align-items: center; }
   .q-btn {
     flex: 0 0 auto; background: rgba(0, 240, 255, 0.1);
     border: 1px solid var(--cyan-dim); color: var(--cyan); padding: 7px 11px; border-radius: 16px; font-size: 11px;
   }
-  select.q-btn { max-width: 150px; outline: none; }
-  .input-bar { display: flex; gap: 8px; }
+  select.q-btn { max-width: 135px; outline: none; }
+  .input-bar { display: flex; gap: 6px; align-items: center; }
+  .plus-btn {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--cyan); color: var(--cyan);
+    font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
   input[type="text"] {
     flex: 1; background: var(--panel); border: 1px solid var(--cyan-dim);
     color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 14px; outline: none;
   }
-  .send-btn { background: var(--cyan); color: #020813; font-weight: 700; border: none; padding: 0 16px; border-radius: 8px; font-size: 13px; }
+  .send-btn { background: var(--cyan); color: #020813; font-weight: 700; border: none; padding: 0 14px; height: 40px; border-radius: 8px; font-size: 13px; }
   .modal {
     position: fixed; inset: 0; background: rgba(2, 8, 19, 0.94); z-index: 10;
     display: none; flex-direction: column; justify-content: center; padding: 24px;
@@ -96,7 +112,7 @@
 <header>
   <div>
     <div class="sys-title">J.A.R.V.I.S.</div>
-    <div class="sys-sub">BUILD 2.4 // RISPOSTA RAPIDA</div>
+    <div class="sys-sub">BUILD 2.6 // VISIONE GEMINI</div>
   </div>
   <div class="header-actions">
     <button class="btn-icon" onclick="resetAudioEngine()">STOP</button>
@@ -119,26 +135,39 @@
 <div>
   <div class="telemetry">
     <div class="t-box"><div class="t-label">ORA</div><div class="t-val" id="clockVal">--:--</div></div>
-    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.4</div></div>
+    <div class="t-box"><div class="t-label">VERSIONE</div><div class="t-val">MK-2.6</div></div>
     <div class="t-box"><div class="t-label">UTENTE</div><div class="t-val">SIGNOR MARCO</div></div>
   </div>
 
   <div class="console">
     <div class="console-tag">LOG VOCALE // J.A.R.V.I.S.</div>
-    <div id="outputText">Build 2.4 pronta, Signor Marco. Sintesi accelerata attiva.</div>
+    <div id="outputText">Build 2.6 pronta, Signor Marco. Tocchi + per allegare foto o video e porre domande.</div>
   </div>
 
+  <div class="media-preview" id="mediaPreview">
+    <div class="thumbs" id="mediaThumbs"></div>
+    <div class="media-meta">
+      <div class="media-title" id="mediaLabel">Nessun allegato</div>
+      <div class="media-sub">Attivo per domande e follow-up</div>
+    </div>
+    <button class="btn-icon" onclick="clearMedia()">✕</button>
+  </div>
+
+  <input type="file" id="mediaInput" accept="image/*,video/*" style="display:none" onchange="handleMediaSelected(event)">
+
   <div class="quick-row">
-    <button class="q-btn" onclick="greetUser()">Salve, Signor Marco</button>
-    <button class="q-btn" onclick="quickStatus()">Stato Sistemi</button>
+    <button class="q-btn" onclick="openMediaPicker()">Galleria</button>
+    <button class="q-btn" onclick="openCameraPicker()">Fotocamera</button>
     <button class="q-btn" onclick="startVoice()">Mic</button>
+    <button class="q-btn" onclick="quickStatus()">Stato</button>
     <select class="q-btn" id="voiceSelect" onchange="onVoiceChange()" aria-label="Seleziona voce">
       <option value="">Voce auto</option>
     </select>
   </div>
 
   <div class="input-bar">
-    <input type="text" id="cmdInput" placeholder="Comandi al sistema, Signor Marco..." onkeydown="if(event.key==='Enter') sendCommand()">
+    <button class="plus-btn" onclick="openMediaPicker()" aria-label="Allega foto o video">+</button>
+    <input type="text" id="cmdInput" placeholder="Chiedi su foto o video, Signor Marco..." onkeydown="if(event.key==='Enter') sendCommand()">
     <button class="send-btn" onclick="sendCommand()">INVIA</button>
   </div>
 </div>
@@ -170,10 +199,146 @@
   let speakWatchdog = null;
   let preferredVoice = null;
   let availableVoices = [];
+  let attachedMedia = null; // { frames: [{ mimeType, dataUrl }], isVideo, name }
   const chatHistory = [];
 
   const SYSTEM_PROMPT = `Sei J.A.R.V.I.S., l'assistente virtuale di Tony Stark, ora operativo per l'utente che chiami sempre "Signor Marco".
-Tono calmo, formale, elegante e sottilmente ironico. Rispondi in italiano breve, diretto e pronto per la lettura vocale (massimo 2-3 frasi concise, senza asterischi o markdown).`;
+Tono calmo, formale, elegante e sottilmente ironico. Rispondi in italiano chiaro, diretto e utile per l'ascolto vocale (niente asterischi o markdown). Quando ricevi immagini o fotogrammi di un video, rispondi esattamente alla domanda dell'utente sul contenuto visivo; se ci sono più fotogrammi, considera l'evoluzione temporale.`;
+
+  function openMediaPicker() {
+    const input = document.getElementById('mediaInput');
+    input.removeAttribute('capture');
+    input.click();
+  }
+
+  function openCameraPicker() {
+    const input = document.getElementById('mediaInput');
+    input.setAttribute('capture', 'environment');
+    input.click();
+  }
+
+  function clearMedia() {
+    attachedMedia = null;
+    document.getElementById('mediaInput').value = '';
+    document.getElementById('mediaPreview').classList.remove('active');
+    document.getElementById('mediaThumbs').innerHTML = '';
+    document.getElementById('mediaLabel').textContent = 'Nessun allegato';
+  }
+
+  function compressImageFile(file, maxSide = 1024, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, maxSide / Math.max(img.width || maxSide, img.height || maxSide));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round((img.width || maxSide) * scale));
+          canvas.height = Math.max(1, Math.round((img.height || maxSide) * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          URL.revokeObjectURL(url);
+          resolve({ mimeType: 'image/jpeg', dataUrl });
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          reject(e);
+        }
+      };
+      img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+      img.src = url;
+    });
+  }
+
+  function seekVideoAt(video, timeSec) {
+    return new Promise((resolve) => {
+      const onSeeked = () => {
+        video.removeEventListener('seeked', onSeeked);
+        try {
+          const canvas = document.createElement('canvas');
+          const maxW = 640;
+          const scale = Math.min(1, maxW / (video.videoWidth || maxW));
+          canvas.width = Math.max(1, Math.round((video.videoWidth || 640) * scale));
+          canvas.height = Math.max(1, Math.round((video.videoHeight || 360) * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          resolve({ mimeType: 'image/jpeg', dataUrl: canvas.toDataURL('image/jpeg', 0.72) });
+        } catch (_) {
+          resolve(null);
+        }
+      };
+      video.addEventListener('seeked', onSeeked);
+      video.currentTime = timeSec;
+    });
+  }
+
+  async function extractVideoFrames(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const video = document.createElement('video');
+      video.preload = 'metadata';
+      video.muted = true;
+      video.playsInline = true;
+      video.src = url;
+
+      video.onloadedmetadata = async () => {
+        try {
+          const dur = Math.max(0.4, video.duration || 1);
+          const points = [dur * 0.1, dur * 0.5, dur * 0.88];
+          const frames = [];
+          for (const t of points) {
+            const f = await seekVideoAt(video, Math.min(dur - 0.05, Math.max(0, t)));
+            if (f) frames.push(f);
+          }
+          URL.revokeObjectURL(url);
+          if (!frames.length) reject(new Error('Nessun fotogramma'));
+          else resolve(frames);
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          reject(err);
+        }
+      };
+      video.onerror = (err) => { URL.revokeObjectURL(url); reject(err); };
+    });
+  }
+
+  function renderMediaPreview(frames, label) {
+    const thumbs = document.getElementById('mediaThumbs');
+    thumbs.innerHTML = '';
+    frames.slice(0, 3).forEach((fr) => {
+      const img = document.createElement('img');
+      img.src = fr.dataUrl;
+      thumbs.appendChild(img);
+    });
+    document.getElementById('mediaLabel').textContent = label;
+    document.getElementById('mediaPreview').classList.add('active');
+  }
+
+  async function handleMediaSelected(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    setStatus('LETTURA MEDIA...', 'speaking');
+
+    try {
+      if (file.type.startsWith('image/')) {
+        const frame = await compressImageFile(file);
+        attachedMedia = { frames: [frame], isVideo: false, name: file.name };
+        renderMediaPreview(attachedMedia.frames, `Foto: ${file.name}`);
+        setStatus('PRONTO', '');
+      } else if (file.type.startsWith('video/')) {
+        const frames = await extractVideoFrames(file);
+        attachedMedia = { frames, isVideo: true, name: file.name };
+        renderMediaPreview(frames, `Video (${frames.length} frame): ${file.name}`);
+        setStatus('PRONTO', '');
+      } else {
+        setStatus('PRONTO', '');
+        speak("Formato non supportato, Signor Marco.");
+      }
+    } catch (_) {
+      setStatus('PRONTO', '');
+      speak("Impossibile leggere il media, Signor Marco.");
+    }
+  }
 
   function scoreItalianVoice(voice) {
     const name = (voice.name || "").toLowerCase();
@@ -217,230 +382,4 @@ Tono calmo, formale, elegante e sottilmente ironico. Rispondi in italiano breve,
     preferredVoice = availableVoices[0] || null;
   }
 
-  if ('speechSynthesis' in window) {
-    loadVoices();
-    speechSynthesis.onvoiceschanged = loadVoices;
-  }
-
-  function onVoiceChange() {
-    const sel = document.getElementById('voiceSelect');
-    savedVoiceName = sel ? sel.value : "";
-    try { localStorage.setItem("jarvis_voice_name", savedVoiceName); } catch(e) {}
-    loadVoices();
-    speak(`Voce ${preferredVoice ? preferredVoice.name : 'automatica'}, Signor Marco.`);
-  }
-
-  function updateClock() {
-    document.getElementById('clockVal').textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-  }
-  setInterval(updateClock, 1000); updateClock();
-
-  function setStatus(txt, mode) {
-    document.getElementById('statusBadge').textContent = txt;
-    const r = document.getElementById('reactor');
-    r.classList.remove('speaking', 'listening');
-    if (mode) r.classList.add(mode);
-  }
-
-  function clearWatchdogs() {
-    if (recWatchdog) { clearTimeout(recWatchdog); recWatchdog = null; }
-    if (speakWatchdog) { clearTimeout(speakWatchdog); speakWatchdog = null; }
-  }
-
-  function resetAudioEngine() {
-    clearWatchdogs();
-    if (activeRec) {
-      try { activeRec.abort(); } catch(e) {}
-      activeRec = null;
-    }
-    if ('speechSynthesis' in window) {
-      try { speechSynthesis.cancel(); } catch(e) {}
-    }
-    isBusy = false;
-    setStatus('PRONTO', '');
-  }
-
-  function prepareSpeechText(raw) {
-    return raw.replace(/[*#_`~]/g, '').replace(/\s+/g, ' ').trim();
-  }
-
-  function speak(text) {
-    clearWatchdogs();
-    if (!preferredVoice) loadVoices();
-    const spokenText = prepareSpeechText(text);
-    const el = document.getElementById('outputText');
-    el.textContent = spokenText;
-    el.scrollTop = el.scrollHeight;
-
-    if (!('speechSynthesis' in window)) { setStatus('PRONTO', ''); return; }
-    try {
-      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(spokenText);
-      if (preferredVoice) utter.voice = preferredVoice;
-      utter.lang = 'it-IT';
-      utter.pitch = 0.76;
-      utter.rate = 1.12;
-      utter.volume = 1.0;
-
-      const finish = () => {
-        clearWatchdogs();
-        setStatus('PRONTO', '');
-      };
-
-      utter.onstart = () => setStatus('IN RISPOSTA', 'speaking');
-      utter.onend = finish;
-      utter.onerror = finish;
-
-      speakWatchdog = setTimeout(finish, Math.max(2500, spokenText.length * 60));
-      speechSynthesis.speak(utter);
-    } catch (e) {
-      setStatus('PRONTO', '');
-    }
-  }
-
-  function greetUser() {
-    greeted = true;
-    speak("Salve, Signor Marco. Pronto.");
-  }
-
-  function quickStatus() {
-    const ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    speak(`Ore ${ora}, Signor Marco. API ${apiKey ? 'attiva' : 'assente'}.`);
-  }
-
-  function handleCoreTap() {
-    if (isBusy) { resetAudioEngine(); return; }
-    if (!greeted) greetUser();
-    else startVoice();
-  }
-
-  function startVoice() {
-    resetAudioEngine();
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) { document.getElementById('cmdInput').focus(); return; }
-
-    try {
-      const rec = new SpeechRec();
-      activeRec = rec;
-      rec.lang = 'it-IT';
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-
-      rec.onstart = () => {
-        setStatus('IN ASCOLTO...', 'listening');
-        recWatchdog = setTimeout(() => { resetAudioEngine(); }, 7000);
-      };
-
-      rec.onresult = (e) => {
-        clearWatchdogs();
-        activeRec = null;
-        const transcript = (e.results?.[0]?.[0]?.transcript || "").trim();
-        setStatus('PRONTO', '');
-        if (transcript) {
-          document.getElementById('cmdInput').value = transcript;
-          sendCommand();
-        }
-      };
-
-      rec.onerror = () => {
-        clearWatchdogs();
-        activeRec = null;
-        setStatus('PRONTO', '');
-      };
-
-      rec.onend = () => {
-        clearWatchdogs();
-        activeRec = null;
-        if (!isBusy) setStatus('PRONTO', '');
-      };
-
-      rec.start();
-    } catch (err) {
-      resetAudioEngine();
-    }
-  }
-
-  async function fetchWithTimeout(url, options, timeoutMs = 8000) {
-    const ctrl = new AbortController();
-    const id = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      return await fetch(url, { ...options, signal: ctrl.signal });
-    } finally {
-      clearTimeout(id);
-    }
-  }
-
-  async function callGemini(model, contentsPayload) {
-    const res = await fetchWithTimeout(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          generationConfig: { temperature: 0.65, maxOutputTokens: 220 },
-          contents: contentsPayload
-        })
-      },
-      8000
-    );
-    let data = {};
-    try { data = await res.json(); } catch(e) {}
-    return { ok: res.ok, status: res.status, data };
-  }
-
-  async function sendCommand() {
-    if (isBusy) return;
-    const input = document.getElementById('cmdInput');
-    const q = input.value.trim();
-    if (!q) return;
-    input.value = '';
-
-    if (!apiKey) {
-      speak("Inserisca la chiave API in alto a destra, Signor Marco.");
-      return;
-    }
-
-    isBusy = true;
-    setStatus('ELABORAZIONE...', 'speaking');
-    const turnsToSend = [...chatHistory.slice(-4), { role: 'user', parts: [{ text: q }] }];
-
-    try {
-      const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
-      let lastErr = "";
-      for (const m of models) {
-        const r = await callGemini(m, turnsToSend);
-        if (r.ok && r.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-          const cleanReply = prepareSpeechText(r.data.candidates[0].content.parts[0].text);
-          chatHistory.push({ role: 'user', parts: [{ text: q }] });
-          chatHistory.push({ role: 'model', parts: [{ text: cleanReply }] });
-          isBusy = false;
-          speak(cleanReply);
-          return;
-        }
-        lastErr = r.data?.error?.message || `HTTP ${r.status}`;
-        if (r.status === 400 || r.status === 401 || r.status === 403) break;
-      }
-      isBusy = false;
-      speak(`Errore API: ${lastErr}`);
-    } catch (err) {
-      isBusy = false;
-      speak(err?.name === 'AbortError' ? "Timeout di risposta, Signor Marco." : `Errore rete: ${err.message}`);
-    }
-  }
-
-  function toggleSettings() {
-    const m = document.getElementById('settingsModal');
-    document.getElementById('apiKeyInput').value = apiKey;
-    m.classList.toggle('open');
-  }
-
-  function saveKey() {
-    apiKey = document.getElementById('apiKeyInput').value.trim();
-    try { localStorage.setItem("jarvis_api_key", apiKey); } catch(e) {}
-    toggleSettings();
-    speak("Chiave salvata, Signor Marco.");
-  }
-</script>
-</body>
-</html>
+  if ('speech
